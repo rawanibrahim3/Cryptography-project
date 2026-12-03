@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CG — Algorithms</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700;800&family=Alfa+Slab+One&family=DM+Sans:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#3b3d48;--brown:#e3a054;--ink:#f6f1e8;color-scheme:dark}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--ink);font-family:'Open Sans',Tahoma,sans-serif;-webkit-font-smoothing:antialiased}
+  a{color:inherit;text-decoration:none}
+
+  /* ---- header (same as the other pages) ---- */
+  .wrap{width:calc(100% - 112px);max-width:1251px;margin:0 auto}
+  header .wrap{display:flex;align-items:flex-start;height:111px;padding-top:22px}
+  .logo{display:block;height:68px;flex:none}
+  .logo img{height:100%;width:auto;display:block;filter:drop-shadow(0 2px 3px rgba(0,0,0,.45))}
+  nav{display:flex;gap:56px;margin:21px 19.8% 0 auto}
+  nav a{font-size:15px;letter-spacing:.03em;text-transform:uppercase;color:var(--ink);white-space:nowrap}
+  nav a.active,nav a:hover{color:var(--brown)}
+
+  /* ---- quiz-style menu ---- */
+  .quiz{width:calc(100% - 48px);max-width:640px;margin:0 auto;padding:26px 0 90px;text-align:center}
+  .title{font-family:'Alfa Slab One','Playfair Display',Georgia,serif;font-weight:400;font-size:clamp(44px,11vw,76px);line-height:1.05;color:#fff;text-shadow:3px 3px 0 rgba(0,0,0,.28)}
+  .sub{margin-top:8px;font-size:clamp(20px,5vw,28px);font-weight:400;color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.35)}
+  .card{margin-top:34px;padding:26px clamp(16px,6vw,48px) 30px;border-radius:26px;background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.16);box-shadow:0 14px 34px rgba(0,0,0,.28)}
+  .q{font-family:'DM Sans','Open Sans',sans-serif;font-weight:700;font-size:clamp(18px,4.6vw,24px);color:#fff;line-height:1.35}
+  .opts{list-style:none;display:flex;flex-direction:column;gap:12px;margin-top:20px}
+  .opts li{opacity:0;transform:translateY(12px);animation:up .5s ease forwards;animation-delay:calc(var(--i) * 70ms)}
+  @keyframes up{to{opacity:1;transform:none}}
+  .opt{display:block;padding:14px 16px;border-radius:9px;background:#fff;color:#1c1d24;font-family:'DM Sans','Open Sans',sans-serif;font-weight:500;font-size:clamp(16px,4.2vw,20px);box-shadow:0 3px 8px rgba(0,0,0,.18);transition:transform .2s,background .2s,color .2s}
+  .opt:hover,.opt:focus-visible{background:var(--brown);color:#1a1209;transform:translateY(-2px);outline:none}
+  .opt:active{transform:scale(.985)}
+
+  @media (max-width:900px){
+    .wrap{width:calc(100% - 32px)}
+    header .wrap{height:auto;padding-top:14px;padding-bottom:12px;align-items:center}
+    .logo{height:clamp(38px,9vw,60px)}
+    nav{gap:2.6vw;margin:0 0 0 auto}
+    nav a{font-size:clamp(9px,2.5vw,14px);letter-spacing:.02em}
+  }
+  @media (prefers-reduced-motion:reduce){.opts li{animation:none;opacity:1;transform:none}.opt{transition:none}}
+  button.opt{width:100%;border:0;cursor:pointer;text-align:center}
+  .back{margin-top:18px;background:none;border:0;color:#fff;opacity:.85;font:500 15px 'DM Sans','Open Sans',sans-serif;cursor:pointer;padding:6px 10px}
+  .back:hover{opacity:1;color:var(--brown)}
+  .kicker{font-family:'DM Sans','Open Sans',sans-serif;font-size:13px;letter-spacing:.22em;text-transform:uppercase;color:var(--brown);font-weight:700;margin-bottom:6px}
+  .note{margin-top:14px;padding:10px 14px;border-radius:9px;background:rgba(0,0,0,.25);color:#fff;font-size:15px}
+  .explain{margin-top:16px;text-align:left;color:#fff;font-size:clamp(15px,3.9vw,17px);line-height:1.65}
+  .explain p{margin-bottom:12px}
+  .explain h3{font-family:'DM Sans','Open Sans',sans-serif;font-size:15px;letter-spacing:.14em;text-transform:uppercase;color:var(--brown);margin:14px 0 6px}
+  .explain ol{padding-left:22px;margin-bottom:12px}.explain li{margin-bottom:6px}
+  .ex{padding:12px 14px;border-radius:9px;background:rgba(255,255,255,.92);color:#1c1d24;font-family:'DM Sans','Open Sans',sans-serif;font-size:clamp(14px,3.7vw,16px)}
+  .ex b{color:#b36d22}
+
+  .explain .lead{font-size:1.06em;font-weight:600}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin:2px 0 14px}
+  .chip{display:inline-flex;flex-direction:column;padding:7px 12px;border-radius:10px;background:rgba(0,0,0,.25);font:600 14px 'DM Sans','Open Sans',sans-serif;color:#fff}
+  .chip small{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--brown);margin-bottom:1px}
+  ol.stp{list-style:none;counter-reset:s;padding:0;margin:0 0 12px}
+  ol.stp li{counter-increment:s;position:relative;padding:10px 12px 10px 46px;margin-bottom:8px;border-radius:10px;background:rgba(0,0,0,.2)}
+  ol.stp li:before{content:counter(s);position:absolute;left:12px;top:10px;width:26px;height:26px;border-radius:50%;background:var(--brown);color:#1a1209;font:800 14px/26px 'DM Sans',sans-serif;text-align:center}
+  ol.stp li b{display:block;font-family:'DM Sans','Open Sans',sans-serif;color:#fff;margin-bottom:2px}
+  ol.stp li span{display:block;font-size:.95em;opacity:.92}
+  .explain code{display:block;margin-top:6px;padding:8px 10px;border-radius:8px;background:rgba(0,0,0,.35);font:600 14px/1.5 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.14em;color:#ffe2b3;width:max-content;max-width:100%;overflow-x:auto}
+  .explain .ex{line-height:1.8}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <a class="logo" href="index.html" aria-label="CG"><img src="assets/img-07c955984b.png" alt="CG"></a>
+    <nav>
+      <a href="index.html">Home</a>
+      <a href="investigations.html">Investigations</a>
+      <a href="prisoner.html">Prisoner</a>
+      <a class="active" href="algorithms.html">Algorithms</a>
+    </nav>
+  </div>
+</header>
+
+<main class="quiz">
+  <h1 class="title" id="ttl">Algorithms</h1>
+  <p class="sub" id="sub">Pick one and start</p>
+  <section class="card" id="card" aria-live="polite"></section>
+</main>
+
+<script>
+(function(){
+var A=[{"n": "Caesar Cipher", "tool": "caesar", "kind": "Classic", "sum": "One of the oldest ciphers in history. Every letter is slid a fixed number of places along the alphabet.", "facts": [["Type", "Substitution"], ["Key", "One number, 1&ndash;25"], ["Invented", "~50 BC"]], "idea": "Imagine two alphabet wheels, one inside the other. Turn the inner wheel by 3 clicks and every letter lines up with a different one. The secret is simply how many clicks you turned it. Julius Caesar reportedly used a shift of 3 for his military messages.", "steps": [["Turn letters into numbers", "A = 0, B = 1, &hellip; Z = 25. So H = 7, E = 4, L = 11, L = 11, O = 14."], ["Add the key", "With key 3 the numbers become 10, 7, 14, 14, 17."], ["Wrap around", "If a number goes past 25, subtract 26 (that is &ldquo;mod 26&rdquo;). X = 23 + 3 = 26, which wraps to 0 = A."], ["Turn numbers back into letters", "10, 7, 14, 14, 17 &rarr; K, H, O, O, R."], ["Decrypt by going backwards", "Subtract the key instead of adding it. The receiver only needs to know the same number."]], "ex": ["<b>Formula:</b> E(x) = (x + k) mod 26 &nbsp;&middot;&nbsp; D(y) = (y &minus; k) mod 26", "<b>HELLO</b> &nbsp;+3&nbsp; &rarr; <b>KHOOR</b>"], "safe": "Very weak. There are only 25 possible keys, so an attacker can try them all in seconds. It also keeps the letter pattern: the most common letter in the message is still the most common in the ciphertext, only shifted.", "used": "Today it is only for teaching and puzzles. ROT13 (a shift of 13) is still used online to hide spoilers, because applying it twice gives back the original."}, {"n": "Playfair", "tool": "playfair", "kind": "Classic", "sum": "Encrypts letters in pairs using a 5&times;5 grid built from a keyword, so single-letter patterns disappear.", "facts": [["Type", "Digraph substitution"], ["Key", "A keyword"], ["Invented", "1854"]], "idea": "Instead of replacing one letter at a time, Playfair replaces two letters at once. There are 25 &times; 25 possible pairs, so counting how often letters appear no longer gives the message away. The keyword only decides how the grid is arranged.", "steps": [["Build the grid", "Write the keyword without repeated letters, then the rest of the alphabet. I and J share one square. Key KEYWORD gives: <br><code>K E Y W O<br>R D A B C<br>F G H I L<br>M N P Q S<br>T U V X Z</code>"], ["Cut the message into pairs", "HELLO becomes HE LX LO. A pair may never be two equal letters, so an X is slipped in between (LL becomes LX L). If one letter is left over, add an X."], ["Same row", "Take the letter to the right of each (wrapping around). DA are in one row, so they become A B."], ["Same column", "Take the letter below each. L and O are in one column, so LO becomes S C."], ["Rectangle", "Each letter takes the corner in its own row but in the other letter&rsquo;s column. H and E form a rectangle, so HE becomes G Y."], ["Decrypt in reverse", "Use the same grid but move left instead of right and up instead of down. Rectangles stay the same."]], "ex": ["<b>Key KEYWORD</b>", "HE &rarr; <b>GY</b> &nbsp;&middot;&nbsp; LX &rarr; <b>IZ</b> &nbsp;&middot;&nbsp; LO &rarr; <b>SC</b>", "<b>HELLO</b> &rarr; <b>GYIZSC</b>"], "safe": "Much stronger than Caesar or a simple substitution, and it could be done by hand. But it can still be broken by counting common letter pairs (like TH or HE) when there is enough text.", "used": "Used by the British Army in World War I and by Allied forces in World War II, including coastwatchers in the Pacific. Invented by Charles Wheatstone and promoted by Lord Playfair."}, {"n": "Vigen&egrave;re", "tool": "vigenere", "kind": "Classic", "sum": "Like Caesar, but the shift changes from letter to letter, following a repeating keyword.", "facts": [["Type", "Polyalphabetic"], ["Key", "A keyword"], ["Published", "1553"]], "idea": "It is a Caesar cipher whose key keeps changing. Each letter of the keyword says &ldquo;shift by this much&rdquo; for one letter of the message, then the keyword repeats. Because the same plain letter can become different cipher letters, simple letter counting fails.", "steps": [["Write the keyword under the message", "Repeat it as many times as needed. KEY under HELLO gives K E Y K E."], ["Turn the key letters into shifts", "K = 10, E = 4, Y = 24 (A = 0, B = 1 &hellip;)."], ["Shift each letter by its own amount", "H(7)+10 = 17 = R<br>E(4)+4 = 8 = I<br>L(11)+24 = 35, minus 26 = 9 = J<br>L(11)+10 = 21 = V<br>O(14)+4 = 18 = S"], ["Notice the two L&rsquo;s", "Both are L in the message but they became J and V. That is the whole point."], ["Decrypt", "Subtract each key shift instead of adding it."]], "ex": ["<b>Key KEY</b>", "<b>HELLO</b> &rarr; <b>RIJVS</b>"], "safe": "For about 300 years it was called &ldquo;the indecipherable cipher&rdquo;. It was finally broken in the 1800s by Babbage and Kasiski: they found the key length from repeated patterns, then solved it as several separate Caesar ciphers. A long, random, never-reused key would be unbreakable (that is the one-time pad).", "used": "Mostly historical today and a classic way to learn about keys and frequency analysis. Often wrongly credited to Blaise de Vigen&egrave;re; Giovan Battista Bellaso described it first."}, {"n": "Hill", "tool": "hill", "kind": "Classic", "sum": "Turns blocks of letters into numbers and scrambles them with matrix multiplication.", "facts": [["Type", "Block, linear algebra"], ["Key", "A square matrix"], ["Invented", "1929"]], "idea": "Letters become numbers, a few at a time they form a vector, and the key is a matrix that multiplies that vector. Every output letter depends on all the input letters in the block, which hides patterns better than one-at-a-time ciphers.", "steps": [["Pick a key matrix", "For pairs of letters use a 2&times;2 matrix, for example <code>[3 3; 2 5]</code>. It must be invertible mod 26: its determinant 3&times;5 &minus; 3&times;2 = 9 must share no factor with 26."], ["Turn letters into numbers and group them", "HELP becomes the vectors HE = (7, 4) and LP = (11, 15)."], ["Multiply and take mod 26", "For (7, 4): 3&times;7 + 3&times;4 = 33 &rarr; 7 = H, and 2&times;7 + 5&times;4 = 34 &rarr; 8 = I. So HE becomes HI."], ["Do the next block", "For (11, 15): 33 + 45 = 78 &rarr; 0 = A, and 22 + 75 = 97 &rarr; 19 = T. So LP becomes AT."], ["Decrypt with the inverse matrix", "Multiply by the inverse of the key mod 26. Here it is <code>[15 17; 20 9]</code>, and it turns HI back into HE."]], "ex": ["<b>Key</b> K = [3 3; 2 5] &nbsp;&middot;&nbsp; <b>ciphertext = K &times; plaintext (mod 26)</b>", "HE &rarr; <b>HI</b> &nbsp;&middot;&nbsp; LP &rarr; <b>AT</b> &nbsp;&middot;&nbsp; <b>HELP</b> &rarr; <b>HIAT</b>"], "safe": "It hides letter frequencies well, but it is completely linear. If an attacker knows just a few plaintext and ciphertext pairs, they can solve equations and recover the key matrix. That is why it is not used in practice.", "used": "Created by Lester Hill in 1929, it was one of the first ciphers to use algebra and is still a popular way to teach matrices in cryptography."}, {"n": "AES", "tool": "aes", "kind": "Modern", "sum": "The standard modern cipher. It scrambles data in 128-bit blocks using a 128, 192 or 256-bit key.", "facts": [["Type", "Block cipher"], ["Key", "128 / 192 / 256 bit"], ["Standard", "2001"]], "idea": "AES arranges 16 bytes in a 4&times;4 grid and then churns it round after round: swap bytes, shuffle rows, mix columns, and mix in the key. After 10 to 14 rounds, every output bit depends on every input bit and every key bit.", "steps": [["Key expansion", "The key is stretched into a different round key for every round."], ["Start: AddRoundKey", "The 16-byte block is XORed with the first round key."], ["SubBytes", "Every byte is replaced using a lookup table (the S-box). For example 0x53 becomes 0xED. This is the non-linear step."], ["ShiftRows", "Row 0 stays, row 1 rotates 1 left, row 2 rotates 2, row 3 rotates 3. This spreads bytes across columns."], ["MixColumns", "Each column is mixed with a fixed matrix (arithmetic in GF(2<sup>8</sup>)) so one changed byte affects the whole column."], ["AddRoundKey", "XOR with that round&rsquo;s key. Repeat the last 4 steps for 10 rounds (AES-128), 12 (AES-192) or 14 (AES-256). The final round skips MixColumns."]], "ex": ["<b>AES-128:</b> 128-bit block &middot; 128-bit key &middot; 10 rounds", "<b>Round:</b> SubBytes &rarr; ShiftRows &rarr; MixColumns &rarr; AddRoundKey"], "safe": "No practical attack on full AES is known. Trying every AES-128 key means about 2<sup>128</sup> guesses, which is far beyond any computer. In real systems the danger is how it is used: a block mode like GCM with a fresh random value for each message is required, because the simple ECB mode leaks patterns.", "used": "HTTPS and TLS, Wi-Fi (WPA2/WPA3), disk encryption, password managers, messaging apps and government data. Chosen in 2001 after an open competition (originally named Rijndael)."}, {"n": "DES", "tool": "des", "kind": "Modern", "sum": "An early standard cipher that mixes 64-bit blocks through 16 rounds, using a 56-bit key.", "facts": [["Type", "Feistel block cipher"], ["Key", "56 bit"], ["Standard", "1977"]], "idea": "DES splits the block into a left half and a right half. In every round one half is run through a scrambling function and mixed into the other half, then the halves swap. After 16 rounds the block is thoroughly mixed, and the same machine run backwards decrypts it.", "steps": [["Initial permutation", "The 64 bits are shuffled into a fixed order."], ["Split into L and R", "Two 32-bit halves."], ["One round (16 times)", "New L = old R. New R = old L XOR f(old R, subkey). The function f expands R from 32 to 48 bits, XORs it with the 48-bit subkey, squeezes it back to 32 bits through eight S-boxes, then permutes it."], ["Subkeys", "The 56-bit key is split in two halves that rotate by 1 or 2 bits each round. A selection step picks 48 bits for every round&rsquo;s subkey."], ["Swap and final permutation", "After round 16 the halves are swapped and the inverse of the first shuffle is applied."], ["Decrypt", "Run the same steps with the 16 subkeys in reverse order. This is the beauty of a Feistel design."]], "ex": ["<b>64-bit block</b> + <b>56-bit key</b> &rarr; <b>16 rounds</b> &rarr; 64-bit ciphertext", "<b>Round:</b> L<sub>i</sub> = R<sub>i&minus;1</sub> &nbsp;&middot;&nbsp; R<sub>i</sub> = L<sub>i&minus;1</sub> &oplus; f(R<sub>i&minus;1</sub>, K<sub>i</sub>)"], "safe": "The design is sound, but 56 bits means only about 7&times;10<sup>16</sup> keys. In 1998 a purpose-built machine broke a DES key in about 56 hours, and by 1999 it took under a day. Triple DES (running it three times) extended its life until AES replaced it.", "used": "Banking and card systems for decades. Now obsolete for new designs, but still taught because it shows the Feistel idea clearly."}, {"n": "RSA", "tool": "rsa", "kind": "Modern", "sum": "Uses two different keys: a public key to lock a message and a private key to unlock it.", "facts": [["Type", "Public-key"], ["Key", "2048+ bit in practice"], ["Published", "1977"]], "idea": "Multiplying two huge primes is easy, but getting the primes back from the product is extremely hard. RSA hides the private key behind that difficulty. Anyone can lock a message with your public key, but only you can unlock it.", "steps": [["Pick two primes", "p = 61 and q = 53 (real keys use primes with hundreds of digits)."], ["Compute n", "n = p &times; q = 3233. This is part of the public key."], ["Compute &phi;", "&phi; = (p &minus; 1)(q &minus; 1) = 60 &times; 52 = 3120."], ["Choose e", "A number with no common factor with &phi;, here e = 17. The public key is (n = 3233, e = 17)."], ["Find d", "d is the number where e &times; d leaves remainder 1 mod &phi;: 17 &times; 2753 = 46801 = 15 &times; 3120 + 1. So d = 2753 is the private key."], ["Encrypt and decrypt", "Message m = 65. Lock: c = 65<sup>17</sup> mod 3233 = 2790. Unlock: 2790<sup>2753</sup> mod 3233 = 65."]], "ex": ["<b>Public</b> (3233, 17) &nbsp;&middot;&nbsp; <b>Private</b> d = 2753", "m = 65 &rarr; c = m<sup>e</sup> mod n = <b>2790</b> &rarr; m = c<sup>d</sup> mod n = <b>65</b>"], "safe": "Safe as long as n cannot be factored, which is why real keys are 2048 bits or more. These numbers are tiny, so anyone could factor 3233 instantly. Real use also needs padding (such as OAEP); textbook RSA as shown here is not secure.", "used": "HTTPS certificates, SSH logins, digital signatures and email encryption. It is usually used to exchange a secret AES key, because AES is much faster for the actual data. Published by Rivest, Shamir and Adleman in 1977."}];
+var card=document.getElementById('card'),ttl=document.getElementById('ttl'),sub=document.getElementById('sub');
+function li(i,h){return '<li style="--i:'+i+'">'+h+'</li>'}
+function home(){
+ ttl.textContent='Algorithms';sub.textContent='Pick one and start';
+ card.innerHTML='<h2 class="q">Which algorithm do you want to try?</h2><ul class="opts">'+A.map(function(x,k){return li(k,'<button class="opt" data-pick="'+k+'">'+'ABCDEFG'[k]+'. '+x.n+'</button>')}).join('')+'</ul>';
+}
+function pick(k){
+ var x=A[k];ttl.innerHTML=x.n;sub.textContent=x.kind+' cipher';
+ card.innerHTML='<h2 class="q">What would you like to do?</h2><ul class="opts">'+
+  li(0,'<button class="opt" data-act="try" data-k="'+k+'">A. Try the algorithm</button>')+
+  li(1,'<button class="opt" data-act="explain" data-k="'+k+'">B. Explain the algorithm</button>')+
+  '</ul><div id="msg"></div><button class="back" data-act="home">&larr; Back to algorithms</button>';
+}
+function explain(k){
+ var x=A[k];
+ var chips=x.facts.map(function(f){return '<span class="chip"><small>'+f[0]+'</small>'+f[1]+'</span>'}).join('');
+ card.innerHTML='<div class="kicker">How it works</div><h2 class="q">'+x.n+'</h2><div class="explain"><p class="lead">'+x.sum+'</p><div class="chips">'+chips+'</div>'+
+  '<h3>In plain words</h3><p>'+x.idea+'</p>'+
+  '<h3>Step by step</h3><ol class="stp">'+x.steps.map(function(t){return '<li><b>'+t[0]+'</b><span>'+t[1]+'</span></li>'}).join('')+'</ol>'+
+  '<h3>Worked example</h3><div class="ex">'+x.ex.join('<br>')+'</div>'+
+  '<h3>How safe is it?</h3><p>'+x.safe+'</p>'+
+  '<h3>Where it is used</h3><p>'+x.used+'</p></div>'+
+  '<ul class="opts" style="margin-top:18px">'+li(0,'<button class="opt" data-act="try" data-k="'+k+'">Try the algorithm</button>')+'</ul><div id="msg"></div><button class="back" data-act="pick" data-k="'+k+'">&larr; Back</button>';
+ window.scrollTo(0,0);
+}
+function tryIt(k){
+ var x=A[k];
+ if(!x.tool){document.getElementById('msg').innerHTML='<div class="note">The interactive demo for '+x.n+' is coming soon.</div>';return}
+ if(parent!==window)parent.postMessage({go:'playground',hash:x.tool},'*');else location.href='playground.html#'+x.tool;
+}
+card.addEventListener('click',function(e){
+ var b=e.target.closest('button');if(!b)return;
+ if(b.dataset.pick!==undefined)return pick(+b.dataset.pick);
+ var act=b.dataset.act,k=+b.dataset.k;
+ if(act==='home')home();else if(act==='pick')pick(k);else if(act==='explain')explain(k);else if(act==='try')tryIt(k);
+});
+home();
+})();
+</script>
+<script>addEventListener('message',function(e){if(e.source===window&&e.data&&e.data.go){location.href=e.data.go+'.html'+(e.data.hash?'#'+e.data.hash:'')}});document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href]');if(a&&a.getAttribute('href')==='#')e.preventDefault()})</script></body>
+</html>

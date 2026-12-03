@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CG — Steganography</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700;800&family=Alfa+Slab+One&family=DM+Sans:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#3b3d48;--brown:#e3a054;--ink:#f6f1e8;color-scheme:dark}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--ink);font-family:'Open Sans',Tahoma,sans-serif;-webkit-font-smoothing:antialiased}
+  a{color:inherit;text-decoration:none}
+
+  /* ---- header (same as the other pages) ---- */
+  .wrap{width:calc(100% - 112px);max-width:1251px;margin:0 auto}
+  header .wrap{display:flex;align-items:flex-start;height:111px;padding-top:22px}
+  .logo{display:block;height:68px;flex:none}
+  .logo img{height:100%;width:auto;display:block;filter:drop-shadow(0 2px 3px rgba(0,0,0,.45))}
+  nav{display:flex;gap:56px;margin:21px 19.8% 0 auto}
+  nav a{font-size:15px;letter-spacing:.03em;text-transform:uppercase;color:var(--ink);white-space:nowrap}
+  nav a.active,nav a:hover{color:var(--brown)}
+
+  /* ---- quiz-style menu ---- */
+  .quiz{width:calc(100% - 48px);max-width:640px;margin:0 auto;padding:26px 0 90px;text-align:center}
+  .title{font-family:'Alfa Slab One','Playfair Display',Georgia,serif;font-weight:400;font-size:clamp(44px,11vw,76px);line-height:1.05;color:#fff;text-shadow:3px 3px 0 rgba(0,0,0,.28)}
+  .sub{margin-top:8px;font-size:clamp(20px,5vw,28px);font-weight:400;color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.35)}
+  .card{margin-top:34px;padding:26px clamp(16px,6vw,48px) 30px;border-radius:26px;background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.16);box-shadow:0 14px 34px rgba(0,0,0,.28)}
+  .q{font-family:'DM Sans','Open Sans',sans-serif;font-weight:700;font-size:clamp(18px,4.6vw,24px);color:#fff;line-height:1.35}
+  .opts{list-style:none;display:flex;flex-direction:column;gap:12px;margin-top:20px}
+  .opts li{opacity:0;transform:translateY(12px);animation:up .5s ease forwards;animation-delay:calc(var(--i) * 70ms)}
+  @keyframes up{to{opacity:1;transform:none}}
+  .opt{display:block;padding:14px 16px;border-radius:9px;background:#fff;color:#1c1d24;font-family:'DM Sans','Open Sans',sans-serif;font-weight:500;font-size:clamp(16px,4.2vw,20px);box-shadow:0 3px 8px rgba(0,0,0,.18);transition:transform .2s,background .2s,color .2s}
+  .opt:hover,.opt:focus-visible{background:var(--brown);color:#1a1209;transform:translateY(-2px);outline:none}
+  .opt:active{transform:scale(.985)}
+
+  @media (max-width:900px){
+    .wrap{width:calc(100% - 32px)}
+    header .wrap{height:auto;padding-top:14px;padding-bottom:12px;align-items:center}
+    .logo{height:clamp(38px,9vw,60px)}
+    nav{gap:2.6vw;margin:0 0 0 auto}
+    nav a{font-size:clamp(9px,2.5vw,14px);letter-spacing:.02em}
+  }
+  @media (prefers-reduced-motion:reduce){.opts li{animation:none;opacity:1;transform:none}.opt{transition:none}}
+  button.opt{width:100%;border:0;cursor:pointer;text-align:center}
+  .back{margin-top:18px;background:none;border:0;color:#fff;opacity:.85;font:500 15px 'DM Sans','Open Sans',sans-serif;cursor:pointer;padding:6px 10px}
+  .back:hover{opacity:1;color:var(--brown)}
+  .kicker{font-family:'DM Sans','Open Sans',sans-serif;font-size:13px;letter-spacing:.22em;text-transform:uppercase;color:var(--brown);font-weight:700;margin-bottom:6px}
+  .note{margin-top:14px;padding:10px 14px;border-radius:9px;background:rgba(0,0,0,.25);color:#fff;font-size:15px}
+  .explain{margin-top:16px;text-align:left;color:#fff;font-size:clamp(15px,3.9vw,17px);line-height:1.65}
+  .explain p{margin-bottom:12px}
+  .explain h3{font-family:'DM Sans','Open Sans',sans-serif;font-size:15px;letter-spacing:.14em;text-transform:uppercase;color:var(--brown);margin:14px 0 6px}
+  .explain ol{padding-left:22px;margin-bottom:12px}.explain li{margin-bottom:6px}
+  .ex{padding:12px 14px;border-radius:9px;background:rgba(255,255,255,.92);color:#1c1d24;font-family:'DM Sans','Open Sans',sans-serif;font-size:clamp(14px,3.7vw,16px)}
+  .ex b{color:#b36d22}
+
+  /* ---- steganography page ---- */
+  .sg{max-width:760px}
+  .tabs{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:20px}
+  .tab,.btn{font:700 14px 'DM Sans','Open Sans',sans-serif;padding:10px 18px;border-radius:999px;border:0;cursor:pointer;background:rgba(255,255,255,.14);color:#fff;display:inline-block;transition:background .2s,color .2s}
+  .tab.on,.btn:hover,.tab:hover{background:#fff;color:#1c1d24}
+  .fpick{position:relative;overflow:hidden}
+  .fpick input{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;opacity:0;cursor:pointer;font-size:200px}
+  .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+  .pane{text-align:center}
+  .hint{margin-top:10px;font-size:14px;opacity:.85}
+  .err{margin-top:10px;color:#ffb3a1;font-weight:600;min-height:1em}
+  textarea,.lab input{width:100%;margin-top:12px;padding:12px 14px;border-radius:9px;border:0;font:500 16px 'DM Sans','Open Sans',sans-serif;color:#1c1d24;background:#fff;resize:vertical}
+  .go{margin-top:16px;width:100%;border:0;cursor:pointer;text-align:center}
+  .go:disabled{opacity:.5;cursor:not-allowed;transform:none;background:#fff;color:#1c1d24}
+  .trio{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:20px}
+  .trio figure{margin:0}
+  .trio canvas{width:100%;height:auto;border-radius:8px;background:#000;display:block}
+  .trio figcaption{margin-top:6px;font-size:13px;opacity:.9}
+  .out{margin-top:16px;padding:16px;border-radius:9px;background:#fff;color:#1c1d24;font:500 17px/1.55 'DM Sans','Open Sans',sans-serif;text-align:left;white-space:pre-wrap;word-break:break-word}
+  .out.bad{background:rgba(0,0,0,.25);color:#ffd9cf}
+  .lab{margin-top:14px}
+  .row.lab input{width:64px;margin:0;text-align:center;font-size:22px;padding:8px}
+  .tw{overflow-x:auto;margin-top:12px}
+  table.lab{border-collapse:collapse;width:100%;min-width:520px;font:500 14px 'DM Sans',sans-serif;color:#fff}
+  table.lab th{font-size:12px;letter-spacing:.08em;text-transform:uppercase;opacity:.8;padding:6px 8px;text-align:center}
+  table.lab td{padding:7px 8px;text-align:center;border-top:1px solid rgba(255,255,255,.14);font-variant-numeric:tabular-nums}
+  table.lab td.mono{font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:.04em}
+  table.lab tr.off td:nth-child(n+4){opacity:.18}
+  table.lab tr.cur{background:rgba(227,160,84,.22)}
+  .lsb{color:var(--brown);font-weight:800}
+  .nb{background:var(--brown);color:#1a1209;border-radius:3px;padding:0 2px;font-weight:800}
+  .sw{display:flex;gap:12px;justify-content:center;margin-top:14px;flex-wrap:wrap}
+  .sw div{text-align:center;font-size:12px;opacity:1}
+  .sw span{display:flex;width:84px;height:44px;border-radius:8px;overflow:hidden;margin-bottom:4px}
+  .sw i{flex:1}
+  @media (max-width:560px){.trio{grid-template-columns:1fr 1fr}.trio figure:last-child{grid-column:1/-1}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <a class="logo" href="index.html" aria-label="CG"><img src="assets/img-07c955984b.png" alt="CG"></a>
+    <nav>
+      <a href="index.html">Home</a>
+      <a href="investigations.html">Investigations</a>
+      <a href="prisoner.html">Prisoner</a>
+      <a href="algorithms.html">Algorithms</a>
+    </nav>
+  </div>
+</header>
+
+<main class="quiz sg">
+  <h1 class="title">Steganography</h1>
+  <p class="sub">Hide a message inside a picture</p>
+  <section class="card" id="card">
+    <div class="tabs" role="tablist">
+      <button class="tab on" data-t="hide">Hide</button>
+      <button class="tab" data-t="reveal">Reveal</button>
+      <button class="tab" data-t="how">How it works</button>
+    </div>
+
+    <div class="pane" id="p-hide">
+      <p class="q">1 &middot; Pick a cover image</p>
+      <div class="row">
+        <span class="btn fpick">Choose image<input id="f1" type="file" accept="image/*"></span>
+        <button class="btn" id="sample">Use sample image</button>
+      </div>
+      <p class="hint" id="srcInfo">No image yet.</p>
+      <p class="q" style="margin-top:18px">2 &middot; Write your secret</p>
+      <textarea id="msg" rows="3" placeholder="Type the message to hide..." maxlength="5000"></textarea>
+      <p class="hint" id="cap">&nbsp;</p>
+      <button class="opt go" id="hideBtn">Hide message</button>
+      <p class="err" id="hideErr"></p>
+      <div id="res" hidden>
+        <div class="trio">
+          <figure><canvas id="cA"></canvas><figcaption>Original</figcaption></figure>
+          <figure><canvas id="cB"></canvas><figcaption>With secret</figcaption></figure>
+          <figure><canvas id="cD"></canvas><figcaption>Where it changed</figcaption></figure>
+        </div>
+        <p class="note" id="resNote"></p>
+        <div class="row">
+          <button class="btn" id="dl">Download PNG</button>
+          <button class="btn" id="toReveal">Reveal it now</button>
+        </div>
+        <p class="hint">Save as PNG. JPEG or screenshots re-compress the pixels and destroy the message.</p>
+      </div>
+    </div>
+
+    <div class="pane" id="p-reveal" hidden>
+      <p class="q">Load an image that hides a message</p>
+      <div class="row">
+        <span class="btn fpick">Choose image<input id="f2" type="file" accept="image/*"></span>
+        <button class="btn" id="useLast">Use the image I just made</button>
+      </div>
+      <p class="hint" id="revInfo">No image yet.</p>
+      <button class="opt go" id="revBtn">Reveal message</button>
+      <div class="out" id="out" hidden></div>
+    </div>
+
+    <div class="pane" id="p-how" hidden>
+      <div class="explain">
+        <p>Every pixel of a picture is three numbers (red, green, blue) from 0 to 255. Changing the <b>last bit</b> of a number changes the colour by at most 1 out of 255, which no eye can see.</p>
+        <h3>The idea (LSB)</h3>
+        <ol>
+          <li>Turn the message into bits (8 bits per character).</li>
+          <li>Walk through the pixels. Replace the last bit of each red, green and blue value with one message bit.</li>
+          <li>To read it back, collect the last bits in the same order and rebuild the characters.</li>
+        </ol>
+        <h3>Try it on three pixels</h3>
+        <p>Type one character, then press <b>Next</b> to hide its bits one at a time.</p>
+      </div>
+      <div class="row lab">
+        <input id="chr" maxlength="1" value="H" aria-label="Character">
+        <button class="btn" id="nx">Next</button>
+        <button class="btn" id="pl">Play</button>
+        <button class="btn" id="rs">Reset</button>
+      </div>
+      <p class="note" id="labNote"></p>
+      <div class="tw"><table class="lab" id="tb"></table></div>
+      <div class="sw" id="sw"></div>
+    </div>
+  </section>
+</main>
+
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)};
+var MAXW=1000, cover=null, lastStego=null, revImg=null;
+
+/* tabs */
+var tabs=document.querySelectorAll('.tab');
+function tab(t){tabs.forEach(function(b){b.classList.toggle('on',b.dataset.t===t)});
+  ['hide','reveal','how'].forEach(function(n){$('p-'+n).hidden=n!==t})}
+tabs.forEach(function(b){b.onclick=function(){tab(b.dataset.t)}});
+
+/* image helpers */
+function toImageData(img){
+  var w=img.naturalWidth||img.width,h=img.naturalHeight||img.height,k=Math.min(1,MAXW/w);
+  w=Math.max(1,Math.round(w*k));h=Math.max(1,Math.round(h*k));
+  var c=document.createElement('canvas');c.width=w;c.height=h;var x=c.getContext('2d');
+  x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(img,0,0,w,h);
+  return x.getImageData(0,0,w,h);
+}
+function loadFile(file,cb){
+  var r=new FileReader();
+  r.onload=function(){var im=new Image();im.onload=function(){cb(toImageData(im))};im.onerror=function(){cb(null)};im.src=r.result};
+  r.readAsDataURL(file);
+}
+function sampleImage(){
+  var w=520,h=346,c=document.createElement('canvas');c.width=w;c.height=h;var x=c.getContext('2d');
+  var g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,'#f6c177');g.addColorStop(.55,'#e6805a');g.addColorStop(1,'#5b4a78');
+  x.fillStyle=g;x.fillRect(0,0,w,h);
+  x.fillStyle='#fff3d1';x.beginPath();x.arc(370,120,46,0,7);x.fill();
+  var cols=['#7a5a86','#4d4466','#2f2c45'];
+  for(var L=0;L<3;L++){x.fillStyle=cols[L];x.beginPath();x.moveTo(0,h);
+    for(var i=0;i<=w;i+=8){x.lineTo(i,h*(.55+L*.13)+Math.sin(i/(60-L*12)+L*2)*22+Math.sin(i/23+L)*7)}
+    x.lineTo(w,h);x.closePath();x.fill()}
+  var d=x.getImageData(0,0,w,h),p=d.data;
+  for(var k=0;k<p.length;k+=4){var n=(Math.random()-.5)*10;p[k]+=n;p[k+1]+=n;p[k+2]+=n}
+  x.putImageData(d,0,0);return x.getImageData(0,0,w,h);
+}
+
+/* payload: magic 'SG' + 32-bit length + utf8 bytes */
+function payload(text){
+  var b=new TextEncoder().encode(text),n=b.length,out=new Uint8Array(6+n);
+  out[0]=0x53;out[1]=0x47;out[2]=n>>>24&255;out[3]=n>>>16&255;out[4]=n>>>8&255;out[5]=n&255;out.set(b,6);return out;
+}
+function capBytes(id){return Math.floor(id.width*id.height*3/8)-6}
+function embed(id,bytes){
+  var out=new ImageData(new Uint8ClampedArray(id.data),id.width,id.height),d=out.data,bit=0;
+  for(var i=0;i<bytes.length;i++)for(var k=7;k>=0;k--){
+    var px=Math.floor(bit/3),ch=bit%3,j=px*4+ch;d[j]=(d[j]&254)|(bytes[i]>>k&1);bit++}
+  return out;
+}
+function extract(id){
+  var d=id.data,total=id.width*id.height*3,pos=0;
+  function rb(){if(pos+8>total)return -1;var v=0;for(var k=0;k<8;k++){var px=Math.floor(pos/3),ch=pos%3;v=v<<1|(d[px*4+ch]&1);pos++}return v}
+  var a=rb(),b=rb();if(a!==0x53||b!==0x47)return null;
+  var n=0;for(var i=0;i<4;i++){var v=rb();if(v<0)return null;n=n*256+v}
+  if(n<0||n>Math.floor(total/8)-6)return null;
+  var o=new Uint8Array(n);for(var j=0;j<n;j++){var q=rb();if(q<0)return null;o[j]=q}
+  try{return new TextDecoder('utf-8',{fatal:true}).decode(o)}catch(e){return null}
+}
+function paint(cv,id){cv.width=id.width;cv.height=id.height;cv.getContext('2d').putImageData(id,0,0)}
+
+/* hide */
+function setCover(id,label){
+  cover=id;
+  $('srcInfo').textContent=id?label+' • '+id.width+'×'+id.height+' px':'Could not read that image.';
+  upd();
+}
+function upd(){
+  var has=cover&&$('msg').value.length>0;
+  if(cover){var need=new TextEncoder().encode($('msg').value).length,cap=capBytes(cover);
+    $('cap').textContent='Message size: '+need+' of '+cap+' bytes available';
+    $('cap').style.color=need>cap?'#ffb3a1':'';has=has&&need<=cap}
+  else $('cap').innerHTML='&nbsp;';
+  $('hideBtn').disabled=!has;
+}
+$('f1').onchange=function(e){var f=e.target.files[0];if(f)loadFile(f,function(id){setCover(id,f.name)})};
+$('sample').onclick=function(){setCover(sampleImage(),'Sample image')};
+$('msg').oninput=upd;
+$('hideBtn').onclick=function(){
+  $('hideErr').textContent='';
+  var out=embed(cover,payload($('msg').value));lastStego=out;
+  paint($('cA'),cover);paint($('cB'),out);
+  var W=cover.width,H=cover.height,a=cover.data,b=out.data,ch=0,df=new ImageData(W,H),q=df.data,r=Math.max(1,Math.round(W/260));
+  for(var i=0;i<q.length;i+=4){q[i]=28;q[i+1]=29;q[i+2]=36;q[i+3]=255}
+  for(var y=0;y<H;y++)for(var x=0;x<W;x++){var o=(y*W+x)*4,c=0;
+    for(var k=0;k<3;k++)if(a[o+k]!==b[o+k]){c++;ch++}
+    if(c){for(var dy=-r;dy<=r;dy++)for(var dx=-r;dx<=r;dx++){var X=x+dx,Y=y+dy;if(X<0||Y<0||X>=W||Y>=H)continue;var z=(Y*W+X)*4;q[z]=227;q[z+1]=160;q[z+2]=84}}}
+  paint($('cD'),df);
+  var bits=payload($('msg').value).length*8;
+  $('resNote').textContent='Changed '+ch+' colour values out of '+(cover.width*cover.height*3)+'. Each by at most 1 out of 255.';
+  $('res').hidden=false;$('res').scrollIntoView({behavior:'smooth',block:'nearest'});
+};
+$('dl').onclick=function(){$('cB').toBlob(function(bl){var a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download='secret-image.png';document.body.appendChild(a);a.click();a.remove()},'image/png')};
+$('toReveal').onclick=function(){revImg=lastStego;$('revInfo').textContent='The image you just made';$('out').hidden=true;tab('reveal')};
+
+/* reveal */
+$('f2').onchange=function(e){var f=e.target.files[0];if(f)loadFile(f,function(id){revImg=id;$('revInfo').textContent=id?f.name+' • '+id.width+'×'+id.height+' px':'Could not read that image.';$('out').hidden=true})};
+$('useLast').onclick=function(){if(!lastStego){$('revInfo').textContent='Hide a message first in the Hide tab.';return}revImg=lastStego;$('revInfo').textContent='The image you just made';$('out').hidden=true};
+$('revBtn').onclick=function(){
+  var o=$('out');o.hidden=false;
+  if(!revImg){o.className='out bad';o.textContent='Choose an image first.';return}
+  var m=extract(revImg);
+  if(m===null){o.className='out bad';o.textContent='No hidden message found. The image may not contain one, or it was saved as JPEG or resized.'}
+  else{o.className='out';o.textContent=m}
+};
+
+/* how it works lab */
+var PX=[[146,203,87],[58,121,240],[200,77,33]];
+var rows=[],step=0,timer=null,CN=['R','G','B'];
+function bin(v){return ('00000000'+v.toString(2)).slice(-8)}
+function build(){
+  var ch=($('chr').value||'H').slice(0,1),code=ch.charCodeAt(0)&255,bits=bin(code);
+  rows=[];for(var i=0;i<9;i++){var p=Math.floor(i/3),c=i%3,v=PX[p][c],mb=i<8?+bits[i]:null;
+    rows.push({p:p,c:c,v:v,mb:mb,nv:mb===null?v:(v&254)|mb})}
+  rows.bits=bits;rows.ch=ch;rows.code=code;step=0;draw();
+}
+function draw(){
+  var h='<tr><th>Pixel</th><th>Channel</th><th>Value (binary)</th><th>Message bit</th><th>New binary</th><th>New value</th></tr>';
+  rows.forEach(function(r,i){var done=i<step,cur=i===step-1,v=bin(r.v),nv=bin(r.nv);
+    h+='<tr class="'+(i>=step&&step>0?'off ':'')+(cur?'cur':'')+'"><td>#'+(r.p+1)+'</td><td>'+CN[r.c]+'</td>'
+     +'<td class="mono">'+v.slice(0,7)+'<span class="lsb">'+v[7]+'</span> <small>('+r.v+')</small></td>'
+     +'<td>'+(r.mb===null?'—':r.mb)+'</td>'
+     +'<td class="mono">'+(done?nv.slice(0,7)+'<span class="nb">'+nv[7]+'</span>':'·')+'</td>'
+     +'<td>'+(done?r.nv:'·')+'</td></tr>'});
+  $('tb').innerHTML=h;
+  var n=$('labNote');
+  if(step===0)n.innerHTML='Character <b>'+esc(rows.ch)+'</b> has code '+rows.code+', which is the 8 bits <b>'+rows.bits+'</b>. The last bit of each value (orange) will be replaced by one of these bits.';
+  else if(step<=8){var r=rows[step-1];n.innerHTML='Step '+step+' of 8: pixel #'+(r.p+1)+', '+CN[r.c]+' = '+r.v+'. Message bit is <b>'+r.mb+'</b>, so '+(r.v&1)+' becomes '+r.mb+' and the value '+(r.v===r.nv?'stays <b>'+r.v+'</b>.':'changes from '+r.v+' to <b>'+r.nv+'</b>.')}
+  else n.innerHTML='Done. All 8 bits are hidden in 3 pixels, and no value moved by more than 1. Compare the colours below.';
+  var s='';if(step>=8){for(var p=0;p<3;p++){var a=PX[p],b=[rows[p*3].nv,rows[p*3+1].nv,p<2?rows[p*3+2].nv:rows[8].nv];
+    s+='<div><span><i style="background:rgb('+a+')"></i><i style="background:rgb('+b+')"></i></span>Pixel #'+(p+1)+': before | after</div>'}}
+  $('sw').innerHTML=s;
+}
+function esc(t){return t.replace(/[&<>]/g,function(m){return{'&':'&amp;','<':'&lt;','>':'&gt;'}[m]})}
+function stop(){clearInterval(timer);timer=null;$('pl').textContent='Play'}
+$('nx').onclick=function(){stop();if(step<9){step++;draw()}};
+$('rs').onclick=function(){stop();build()};
+$('chr').oninput=function(){stop();build()};
+$('pl').onclick=function(){if(timer){stop();return}if(step>=9)step=0;$('pl').textContent='Pause';
+  timer=setInterval(function(){if(step>=9){stop();return}step++;draw()},900)};
+build();upd();
+})();
+</script>
+</body>
+</html>

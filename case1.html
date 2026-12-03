@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>CG — Case 1</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600&family=Amiri:wght@400;700&family=Open+Sans:wght@400;600;700&family=Special+Elite&family=Caveat:wght@600&family=Cairo:wght@400;600;700&family=Aref+Ruqaa:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#3b3d48;--brown:#e3a054;--ink:#f6f1e8;--line:#5a5c6b;--panel:#2f313b;--cream:#f6f1e8;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:'Open Sans','Cairo',Tahoma,sans-serif;line-height:1.8}
+button{font:inherit;color:inherit;cursor:pointer}
+.wrap{max-width:1100px;margin:0 auto;padding:0 20px}
+header .wrap{direction:ltr;display:grid;grid-template-columns:120px 1fr 120px;align-items:center;min-height:100px;gap:14px}
+.logo{color:var(--brown);font-weight:700;font-size:30px;letter-spacing:.1em}
+nav{display:flex;gap:38px;align-items:center;justify-content:center;flex-wrap:wrap}
+nav a{font-size:15px;letter-spacing:.03em;text-transform:uppercase;text-decoration:none;color:var(--ink)}nav a:hover{color:var(--brown)}nav a.on{color:var(--brown)}
+h1{color:var(--brown);font-size:26px;margin:14px 0 6px}.intro{max-width:70ch;color:#e8e4dc}
+.bar{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:16px 0 12px;font-size:15px}
+.btn{background:transparent;border:1px solid var(--brown);color:var(--brown);padding:7px 16px;border-radius:2px}
+.btn:hover,.btn:focus-visible{background:var(--brown);color:#1a1209;outline:none}
+.stage{position:relative;aspect-ratio:16/9;border:1px solid var(--line);overflow:hidden;background:#262830}
+.stage::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:5;background:radial-gradient(ellipse at 50% 45%,transparent 35%,rgba(0,0,0,.4) 100%),url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence baseFrequency='.85' numOctaves='2'/><feColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .5 0'/></filter><rect width='220' height='220' filter='url(%23n)' opacity='.12'/></svg>");mix-blend-mode:overlay}
+.sc{position:absolute;inset:0;animation:fi .5s;background-size:cover;background-position:center}@keyframes fi{from{opacity:0}}
+.o{position:absolute;background:none;border:0}.hs{cursor:pointer;transition:transform .25s,filter .25s}
+.hs:hover,.hs:focus-visible{transform:scale(1.07);filter:brightness(1.25) drop-shadow(0 0 10px rgba(255,220,160,.5));outline:none}
+.say{position:absolute;z-index:6;bottom:10px;inset-inline:12px;font-size:14px;color:#e6d6bf;background:rgba(10,8,6,.65);padding:6px 12px;border-radius:2px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.tabs .btn.on{background:var(--brown);color:#1a1209}
+/* scene 1 */
+.w1{background:linear-gradient(#34403d,#222b29 70%);}.w1 .fl{position:absolute;inset:68% 0 0;background:linear-gradient(#4a4a47,#2a2a28)}
+.w1 .bb{position:absolute;left:0;right:0;top:64%;height:4%;background:#1c1f1e;box-shadow:0 3px 6px rgba(0,0,0,.6)}
+.crum{width:96px;height:84px;background:radial-gradient(circle at 35% 30%,#e8d9b5,#b89560 70%),#c9a96f;clip-path:polygon(8% 30%,28% 4%,52% 14%,78% 0,96% 34%,88% 62%,98% 88%,60% 100%,34% 92%,6% 98%,0 60%);filter:drop-shadow(0 6px 5px rgba(0,0,0,.8))}
+.crum::before{content:"";position:absolute;inset:0;background:linear-gradient(120deg,transparent 30%,rgba(60,35,10,.4) 31%,transparent 34%,transparent 55%,rgba(255,255,255,.35) 56%,transparent 60%),linear-gradient(35deg,transparent 40%,rgba(60,35,10,.35) 41%,transparent 45%)}
+/* scene 2 */
+.w2{background:linear-gradient(#2a2623,#1b1816 45%)}.w2 .dk{position:absolute;inset:48% 0 0;background:repeating-linear-gradient(90deg,rgba(0,0,0,.12) 0 2px,transparent 2px 9px),linear-gradient(#5a3a22,#2b190d);box-shadow:inset 0 10px 24px rgba(0,0,0,.7)}
+.w2 .gl{position:absolute;inset:0;background:radial-gradient(circle at 80% 35%,rgba(255,200,110,.3),transparent 45%)}
+.sheet{width:150px;height:190px;background:linear-gradient(#e6dcc3,#cdbd96);transform:rotate(-8deg);box-shadow:0 12px 18px rgba(0,0,0,.7);padding:16px 14px;font-family:'Special Elite',monospace;font-size:9px;color:#5b4a30;overflow:hidden;text-align:left;direction:ltr}
+.sheet i{display:block;height:5px;background:#8a7a5a;opacity:.55;margin:9px 0;border-radius:2px}
+/* scene 3 */
+.w3{background:linear-gradient(#2d2724,#1a1513)}.cab{position:absolute;left:50%;transform:translateX(-50%);bottom:0;width:min(420px,88%);height:88%;background:linear-gradient(90deg,#3d2616,#5a3a21 40%,#3a2314);border:3px solid #24150b;box-shadow:0 0 40px #000}
+.drw{position:absolute;left:5%;right:5%;height:27%}.drw .in{position:absolute;inset:0;background:#0a0705;box-shadow:inset 0 8px 18px #000;overflow:hidden}
+.drw .fr{position:absolute;inset:0;background:linear-gradient(#6a4529,#4a2e19);border:2px solid #2b180c;border-radius:3px;box-shadow:0 5px 8px rgba(0,0,0,.6);transition:transform .6s;cursor:pointer}
+.drw .fr::after{content:"";position:absolute;left:38%;right:38%;top:42%;height:14px;border-radius:7px;background:linear-gradient(#f3d98a,#9a7420);box-shadow:0 2px 3px #000}
+.drw.open .fr{transform:translateY(78%)}.rcp{position:absolute;left:30%;top:12%;width:70px;height:90px;background:#efe9dc;transform:rotate(7deg);background-image:repeating-linear-gradient(#efe9dc 0 8px,#cfc8b8 8px 9px);box-shadow:0 4px 8px #000}
+/* scene 4 */
+.w4{background:repeating-linear-gradient(90deg,#3b2f2c 0 38px,#352a27 38px 40px)}.pl{position:absolute;left:12%;right:12%;top:70%;height:16px;background:linear-gradient(#7b5535,#4a2f1b);box-shadow:0 12px 20px rgba(0,0,0,.8)}
+.frm{width:150px;height:185px;background:linear-gradient(135deg,#7a5230,#3d2515);padding:12px;box-shadow:0 10px 22px #000}
+.frm i,.front i{display:block;width:100%;height:100%;background:linear-gradient(#e2813f 0,#f2c27a 40%,#2f5d6e 41%,#1c3b4a);position:relative}
+.frm i::before,.front i::after{content:"";position:absolute;bottom:42%;left:30%;width:12px;height:34px;border-radius:6px 6px 0 0;background:#1a1410;box-shadow:22px 6px 0 -1px #1a1410}
+.frm::after{content:"";position:absolute;inset:12px;background:linear-gradient(115deg,rgba(255,255,255,.22),transparent 40%)}
+.frm{position:relative}
+.board{margin-top:20px;border:1px solid var(--line);padding:16px;background:var(--panel)}.board h2,.msg h2{color:var(--brown);font-size:18px;margin-bottom:10px}
+.pins{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px}
+.pin{position:relative;background:#e9dcb8;color:#3b2a18;padding:16px 14px 12px;font-family:'Special Elite',monospace;font-size:14px;transform:rotate(var(--r));box-shadow:0 6px 14px rgba(0,0,0,.6)}
+.pin::before{content:"";position:absolute;top:-6px;inset-inline-start:50%;width:12px;height:12px;border-radius:50%;background:#a3201b}.pin b{display:block;font-family:'Open Sans',sans-serif;font-size:12px;color:#7a5a30}
+#m{position:fixed;inset:0;z-index:20;background:rgba(30,31,38,.95);overflow:auto;display:none;padding:calc(14px + env(safe-area-inset-top,0px)) 14px calc(14px + env(safe-area-inset-bottom,0px))}#m.open{display:block}
+.mbox{max-width:980px;margin:0 auto;position:relative}.x{position:absolute;top:0;inset-inline-start:0;background:var(--panel);border:1px solid var(--line);width:38px;height:38px;border-radius:50%;z-index:3}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start;padding-top:46px}@media(max-width:800px){.grid{grid-template-columns:1fr}}
+.view{display:flex;justify-content:center;perspective:1200px;min-height:240px;align-items:center}
+.paper{position:relative;isolation:isolate;padding:34px 30px;color:#3b2a18;width:100%;max-width:400px;transform:rotate(-1.5deg);text-align:left;direction:ltr}
+.paper::before{content:"";position:absolute;inset:0;z-index:-1;filter:url(#torn);box-shadow:inset 0 0 38px 9px rgba(70,30,5,.7),0 14px 30px rgba(0,0,0,.7);background:radial-gradient(circle at 80% 22%,transparent 0 26px,rgba(105,55,18,.4) 29px,rgba(105,55,18,.12) 40px,transparent 46px),linear-gradient(112deg,transparent 28%,rgba(0,0,0,.14) 29%,transparent 32%,transparent 57%,rgba(255,255,255,.2) 58%,transparent 61%),linear-gradient(38deg,transparent 40%,rgba(0,0,0,.12) 41%,transparent 45%,transparent 70%,rgba(255,255,255,.12) 71%,transparent 74%),radial-gradient(ellipse,#dcc493 0,#c9a76f 68%,#9a7440 100%)}
+.paper.note{font-family:'Caveat',cursive;font-size:30px;line-height:1.3;word-break:break-word}.paper.letter{font-family:'Special Elite',monospace;font-size:17px;letter-spacing:.06em;word-break:break-word}
+.paper small{display:block;font-family:'Open Sans',sans-serif;font-size:12px;letter-spacing:0;color:#6a4c26;margin-bottom:10px}
+.receipt{width:240px;padding:24px 18px;color:#2b2823;font-family:'Special Elite',monospace;font-size:14px;direction:ltr;box-shadow:0 14px 28px rgba(0,0,0,.7);transform:rotate(1.5deg);word-break:break-all;background:repeating-linear-gradient(#efe9dc 0 27px,#ddd5c3 27px 28px)}.receipt hr{border:0;border-top:2px dashed #8d8575;margin:10px 0}
+.flip{width:min(340px,100%);height:240px;position:relative;transform-style:preserve-3d;transition:transform .8s;background:none;border:0}.flip.on{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;box-shadow:0 14px 28px rgba(0,0,0,.7)}.front{background:#f1ede4;padding:14px 14px 56px}
+.back{transform:rotateY(180deg);background:linear-gradient(#e6dbbd,#d3c196);padding:22px;font-family:'Caveat',cursive;font-size:24px;color:#2d3a63;line-height:1.35}
+.side{background:var(--panel);border:1px solid var(--line);padding:16px}.side h3{color:var(--brown);font-size:16px;margin-bottom:8px}.side label{display:block;font-size:13px;color:#cfccd6;margin:8px 0 3px}
+.side select,.side input,.side textarea{width:100%;background:#262830;color:var(--ink);border:1px solid #6a6c7c;padding:7px 10px;font:inherit;border-radius:2px;direction:ltr;text-align:left}
+.out{min-height:42px;background:#262830;border:1px dashed #7a7c8c;padding:8px 10px;font-family:'Special Elite',monospace;direction:ltr;text-align:left;word-break:break-all;color:#e7d3b6}.stp{font-size:13px;color:#9a8c7a;margin-top:5px;direction:ltr;text-align:left;white-space:pre-line}
+.row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}.fb{margin-top:10px;font-size:14px;min-height:22px}.ok{color:#8fd19e}.no{color:#e58b80}
+.msg{max-width:640px;margin:60px auto;text-align:center}.msg p{margin:10px 0}.sus{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.z{border-radius:10px;box-shadow:0 0 0 1px rgba(255,235,190,.18)}.z:hover,.z:focus-visible{transform:none;filter:none;background:rgba(255,230,180,.06);box-shadow:0 0 0 2px rgba(255,225,170,.8),0 0 34px rgba(255,210,140,.4)}
+.cf{display:grid;grid-template-columns:1.2fr 1fr;gap:22px;margin:18px 0}@media(max-width:800px){.cf{grid-template-columns:1fr}}
+.cf figure img{width:100%;display:block;border:1px solid var(--line);box-shadow:0 12px 30px #000}.cf figcaption{font-size:13px;color:#cfccd6;margin-top:6px}
+.ppl{display:grid;grid-template-columns:1fr 1fr;gap:12px}.pp{background:var(--panel);border:1px solid var(--line);padding:12px;text-align:center}.pp b{display:block;color:var(--brown)}.pp small{display:block;color:#cfccd6;line-height:1.5}
+.av{display:flex;margin:0 auto 8px;width:64px;height:64px;border-radius:50%;background:#2a2521 center/cover;align-items:center;justify-content:center;border:2px solid #6a6c7c}
+.topbar{background:var(--panel)}.topbar .wrap{direction:ltr;display:flex;justify-content:flex-end;min-height:36px;align-items:center}
+.lang{display:flex;gap:2px}.lang button{background:none;border:1px solid var(--brown);padding:2px 16px;font-size:13px;font-weight:700;letter-spacing:.1em;color:var(--brown);border-radius:2px}.lang button:hover{background:var(--brown);color:#1a1209}html[lang=ar] .pin,html[lang=ar] .pin b,html[lang=ar] .paper small,html[lang=ar] .card b{font-family:'Cairo','Open Sans',sans-serif}html[lang=ar] .receipt{font-family:'Special Elite','Cairo',monospace}html[lang=ar] .back{font-family:'Aref Ruqaa',serif;font-size:22px;line-height:1.8}
+.logo img{height:68px;width:auto;display:block;filter:brightness(1.12) drop-shadow(0 2px 3px rgba(0,0,0,.35))}
+.hero{aspect-ratio:3.2/1;background:center/cover;margin-top:6px;display:flex;align-items:center;justify-content:center;padding:0 20px}
+.home{display:grid;grid-template-columns:1fr 2fr;gap:28px;margin:22px 0 40px;align-items:start}@media(max-width:800px){.home{grid-template-columns:1fr}}
+.home h1{margin-top:0;line-height:1.4}.home p{margin:10px 0 16px;color:#e8e4dc}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.card{background:none;border:0;padding:0}
+.card span{display:block;aspect-ratio:1;background-size:cover;background-position:center}.card figcaption{padding:8px 2px 2px;font-size:13px;line-height:1.5;color:#cfccd6}.card b{display:block;color:var(--brown);font-size:15px;font-weight:700;text-transform:uppercase;margin-bottom:2px}.card figcaption{text-align:center;padding-top:10px}
+
+h1.ttl{background:var(--cream);color:#23242b;font-family:'Playfair Display','Amiri',serif;font-weight:400;font-size:clamp(17px,2.9vw,30px);line-height:1.5;text-align:center;padding:16px 34px;margin:22px auto 10px;width:fit-content;max-width:100%}
+.hero h1.ttl{margin:0;box-shadow:0 8px 30px rgba(0,0,0,.25)}
+html[lang=en] h1.ttl{letter-spacing:.14em}html[lang=ar] h1.ttl{font-family:'Amiri','Cairo',serif;font-weight:700}
+h2.sec,.board h2,.msg h2,.side h3{text-transform:uppercase;font-weight:700}html[lang=en] h2.sec,html[lang=en] .board h2,html[lang=en] .side h3{letter-spacing:.12em}
+h2.sec{color:var(--brown);font-size:18px;margin-bottom:6px}
+.intro{margin-inline:auto;text-align:center}
+.home{margin-top:34px}.stage{border:0;box-shadow:0 0 0 1px var(--line)}.board{border:0;margin-bottom:50px}.btn{letter-spacing:.04em}
+@media(max-width:700px){header .wrap{grid-template-columns:1fr;justify-items:center;min-height:0;padding-top:10px}nav{gap:18px}nav a{font-size:13px}.hero{aspect-ratio:2/1}h1.ttl{padding:12px 18px}}
+</style><style>@media(max-width:560px){header nav{gap:3.4vw;flex-wrap:nowrap}header nav a{font-size:clamp(10.5px,3.1vw,13px);letter-spacing:.02em}}<style>
+header .wrap{direction:ltr;display:flex;align-items:center;justify-content:space-between;flex-wrap:nowrap;width:calc(100% - 112px);max-width:1251px;min-height:0;height:111px;padding:0;margin:0 auto;gap:14px}
+header .logo{display:block;height:68px;flex:none}header .logo img{height:100%;width:auto;display:block;filter:drop-shadow(0 2px 3px rgba(0,0,0,.45))}
+header nav{display:flex;flex-wrap:nowrap;gap:56px;margin:0 19.8% 0 auto;justify-content:flex-end;align-items:center}header nav a{font-size:15px;letter-spacing:.03em;white-space:nowrap}
+@media(max-width:900px){header .wrap{width:calc(100% - 32px);height:auto;padding:14px 0 12px}header .logo{height:clamp(38px,9vw,60px)}header nav{gap:2.6vw;margin:0 0 0 auto}header nav a{font-size:clamp(9px,2.5vw,14px);letter-spacing:.02em}}
+.btn:disabled{opacity:.4;cursor:not-allowed}.btn:disabled:hover{background:transparent;color:var(--brown)}
+.cine{position:fixed;inset:0;z-index:50;background:radial-gradient(ellipse at 50% 40%,#2a2c36,#0b0b0e);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:24px;text-align:center;transition:opacity 1s}
+.cine p{opacity:0;font-family:'Special Elite','Cairo',monospace;font-size:clamp(16px,4.2vw,30px);letter-spacing:.06em;color:#f6f1e8;max-width:26ch;animation:cl 1.6s ease forwards}
+.cine p:nth-child(1){animation-delay:.6s}.cine p:nth-child(2){animation-delay:3.2s}.cine p:nth-child(3){animation-delay:6s;color:var(--brown)}
+@keyframes cl{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.cine .skip{position:absolute;bottom:calc(24px + env(safe-area-inset-bottom,0px));inset-inline-end:24px}
+.vault{display:flex;justify-content:center;padding:26px 0 10px;background:radial-gradient(ellipse at 50% 30%,#444654,#23242c);border:1px solid var(--line);margin-bottom:6px}
+.lockp{width:min(430px,92%);background:linear-gradient(145deg,#2c2e38,#1b1c23);border:1px solid #5a5c6b;border-radius:16px;padding:16px;box-shadow:0 24px 60px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.08)}
+.lh{display:flex;justify-content:space-between;align-items:center;font-size:12px;letter-spacing:.2em;color:#b9b6c2;margin-bottom:10px;direction:ltr}
+.lcd{background:#0c1a13;border:1px solid #1f3a2c;border-radius:8px;color:#7dffb1;font-family:'Special Elite',monospace;font-size:26px;letter-spacing:.2em;text-align:center;padding:10px 6px;direction:ltr;text-shadow:0 0 10px rgba(125,255,177,.55)}
+.lcd.bad{color:#ff7b6e;border-color:#5a2a26;text-shadow:0 0 10px rgba(255,100,90,.55);animation:sk .4s}@keyframes sk{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+.keys{display:grid;grid-template-columns:repeat(var(--c,5),1fr);gap:6px;margin-top:12px;direction:ltr}.keys button{background:#3a3c48;border:1px solid #5a5c6b;border-radius:7px;padding:8px 0;font-size:14px}.keys button:hover{background:var(--brown);color:#1a1209}.keys .en{grid-column:span 2;background:var(--brown);color:#1a1209;font-weight:700}
+.led{display:inline-block;width:10px;height:10px;border-radius:50%;background:#555}.led.g{background:#41e08a;box-shadow:0 0 9px #41e08a}.led.r{background:#ff5a4d;box-shadow:0 0 9px #ff5a4d}
+.vh{margin-top:12px;font-size:13px;color:#cfccd6;text-align:center}.doc{background:#e9dcb8;color:#3b2a18;font-family:'Special Elite','Cairo',monospace;padding:16px;border-radius:3px;margin:6px 0 14px;line-height:1.7;direction:ltr;text-align:left}html[lang=ar] .doc{direction:rtl;text-align:right}
+.vault .row{justify-content:center}.vault .ok{color:#8fd19e}.vault p{margin:8px 0;text-align:center}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute"><filter id="torn" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".03" numOctaves="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="16"/></filter></svg>
+<div class="topbar"><div class="wrap"><div class="lang"><button id="lg" onclick="setL(L==='ar'?'en':'ar')">EN</button></div></div></div>
+<header><div class="wrap"><a class="logo" href="index.html" aria-label="CG"><img src="assets/img-80602ffa74.png" alt="CG"></a><nav><a href="index.html">Home</a><a class="on" href="investigations.html">Investigations</a><a href="prisoner.html">Prisoner</a><a href="algorithms.html">Algorithms</a></nav></div></header>
+<main class="wrap" id="app"></main><div id="m" role="dialog" aria-modal="true"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
+<script>
+const $=s=>document.querySelector(s),A='ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+const sh=(c,k)=>{const i=A.indexOf(c.toUpperCase());if(i<0)return c;const r=A[((i+k)%26+26)%26];return c===c.toLowerCase()?r.toLowerCase():r};
+const caesar=(t,k,d)=>[...t].map(c=>sh(c,d?-k:k)).join('');
+const vig=(t,key,d)=>{key=key.toUpperCase().replace(/[^A-Z]/g,'');if(!key)return '⚠ '+x('المفتاح لازم يكون حروف','Key must contain letters');let j=0;return [...t].map(c=>A.indexOf(c.toUpperCase())<0?c:sh(c,(d?-1:1)*A.indexOf(key[j++%key.length]))).join('')};
+const atb=t=>[...t].map(c=>{const i=A.indexOf(c.toUpperCase());return i<0?c:A[25-i]}).join('');
+const b64=(t,d)=>{try{return d?atob(t.trim()):btoa(t)}catch(e){return '⚠'}};
+const pfSq=k=>{let s='';for(const c of k.toUpperCase().replace(/J/g,'I')+A.replace('J',''))if(/[A-Z]/.test(c)&&!s.includes(c))s+=c;return s};
+const pf=(t,k,d)=>{const q=pfSq(k);t=t.toUpperCase().replace(/J/g,'I').replace(/[^A-Z]/g,'');const p=[];for(let i=0;i<t.length;){const a=t[i],b=t[i+1];if(d){p.push([a,b||'X']);i+=2}else if(!b||a===b){p.push([a,'X']);i++}else{p.push([a,b]);i+=2}}return p.map(([a,b])=>{const i=q.indexOf(a),j=q.indexOf(b),r1=i/5|0,c1=i%5,r2=j/5|0,c2=j%5,s=d?4:1;if(r1===r2)return q[r1*5+(c1+s)%5]+q[r2*5+(c2+s)%5];if(c1===c2)return q[((r1+s)%5)*5+c1]+q[((r2+s)%5)*5+c2];return q[r1*5+c2]+q[r2*5+c1]}).join('')};
+const hill=(t,k,d)=>{const m=k.trim().split(/[ ,]+/).map(Number);if(m.length<4||m.some(isNaN))return '⚠ '+x('المصفوفة محتاجة 4 أرقام صحيحة','The matrix needs 4 integers');let [a,b,c,e]=m;const det=((a*e-b*c)%26+26)%26;let inv=0;for(let i=1;i<26;i++)if(det*i%26===1)inv=i;if(!inv)return '⚠ '+x('المحدد ('+det+') لازم يكون أولي مع 26 علشان المصفوفة يكون ليها معكوس','The determinant ('+det+') must be coprime with 26 for the matrix to have an inverse');if(d)[a,b,c,e]=[e*inv,-b*inv,-c*inv,a*inv].map(v=>((v%26)+26)%26);t=t.toUpperCase().replace(/[^A-Z]/g,'');if(t.length%2)t+='X';let o='';for(let i=0;i<t.length;i+=2){const u=A.indexOf(t[i]),w=A.indexOf(t[i+1]);o+=A[((a*u+b*w)%26+26)%26]+A[((c*u+e*w)%26+26)%26]}return o};
+const mp=(b,e,m)=>{let r=1n;b%=m;while(e>0n){if(e&1n)r=r*b%m;b=b*b%m;e>>=1n}return r};
+const gcd=(a,b)=>b?gcd(b,a%b):a;
+const minv=(e,m)=>{let [r0,r1,s0,s1]=[e,m,1n,0n];while(r1){const q=r0/r1;[r0,r1]=[r1,r0-q*r1];[s0,s1]=[s1,s0-q*s1]}return ((s0%m)+m)%m};
+const rsa=(t,k,d)=>{const v=k.trim().split(/[ ,]+/).filter(Boolean).map(z=>BigInt(z));let ex,n;if(v.length===3){const [p,q,e]=v;n=p*q;const f=(p-1n)*(q-1n);if(gcd(e,f)!==1n)return '⚠ '+x('e لازم يكون أولي مع φ(n) = '+f,'e must be coprime with φ(n) = '+f);ex=d?minv(e,f):e}else if(v.length===2){[ex,n]=v}else return '⚠ '+x('اكتب e,n أو d,n أو p,q,e','Enter e,n or d,n or p,q,e');if(n<2n)return '⚠ n';if(d)return String.fromCharCode(...t.trim().split(/\s+/).map(c=>{const m=BigInt(c);if(m>=n)throw 0;return Number(mp(m,ex,n))}));return [...t].map(c=>{const m=BigInt(c.codePointAt(0));if(m>=n)throw 0;return mp(m,ex,n)}).join(' ')};
+const info=(a,k,t,d)=>{try{if(a==='play')return pfSq(k||'').match(/.{5}/g).join('\n')+'\n'+x('(I وJ في نفس الخانة، والحرف المكرر في الزوج بيتفصل بـ X)','(I and J share a cell; a repeated letter in a pair is split with X)');if(a==='hill'){const m=(k||'').trim().split(/[ ,]+/).map(Number);if(m.length<4)return '';const det=((m[0]*m[3]-m[1]*m[2])%26+26)%26;let iv=0;for(let i=1;i<26;i++)if(det*i%26===1)iv=i;return 'det = '+det+(iv?', det⁻¹ = '+iv+' (mod 26)':' → '+x('مفيش معكوس','no inverse'))}if(a==='rsa'){const v=(k||'').trim().split(/[ ,]+/).filter(Boolean);if(v.length!==3)return '';const [p,q,e]=v.map(BigInt),f=(p-1n)*(q-1n);return 'n = '+p*q+', φ(n) = '+f+(gcd(e,f)===1n?', d = '+minv(e,f):'')}if(a==='aes'||a==='des'){const l=a==='aes'?16:8;if(k&&k.length!==l)return x('طول المفتاح '+k.length+' والمطلوب '+l+': بيتكمّل بأصفار أو بيتقص.','Key length is '+k.length+', needs '+l+': padded with zeros or truncated.')}}catch(e){}return ''};
+const cj=(n,l,t,k,d)=>{const C=CryptoJS,key=C.enc.Utf8.parse((k||'').padEnd(l,'0').slice(0,l)),o={mode:C.mode.ECB,padding:C.pad.Pkcs7};if(d){const r=C[n].decrypt(t.trim(),key,o).toString(C.enc.Utf8);if(!r)throw 0;return r}return C[n].encrypt(t,key,o).toString()};
+const run=(a,t,k,d)=>{try{if(!(t||'').trim())return '';return a==='caesar'?(/^\s*-?\d+\s*$/.test(k||'')?caesar(t,parseInt(k),d):'⚠ '+x('المفتاح لازم يكون رقم صحيح','Key must be an integer')):a==='vig'?vig(t,k||'',d):a==='play'?pf(t,k||'',d):a==='hill'?hill(t,k||'',d):a==='aes'?cj('AES',16,t,k,d):a==='des'?cj('DES',8,t,k,d):rsa(t,k||'',d)}catch(e){return '⚠ '+(a==='rsa'?x('مدخل أو مفتاح غير صالح. لازم n يكون أكبر من كود أي حرف، والنص المشفر أرقام بينها مسافات.','Invalid input or key. n must exceed every character code, and ciphertext must be numbers separated by spaces.'):a==='aes'||a==='des'?x('المفتاح غلط أو النص المشفر مش Base64 صالح.','Wrong key, or the ciphertext is not valid Base64.'):x('مدخل غير صالح','Invalid input'))}};
+const KH={caesar:['رقم، مثال 4','Number, e.g. 4'],vig:['كلمة، مثال KEY','Word, e.g. KEY'],play:['كلمة المفتاح','Key word'],hill:['4 أرقام، مثال 3 3 2 5','4 numbers, e.g. 3 3 2 5'],aes:['16 حرف','16 characters'],des:['8 حروف','8 characters'],rsa:['e,n للتشفير. d,n لفك التشفير. مثال 17,3233','e,n to encrypt. d,n to decrypt. e.g. 17,3233']};
+const ST={play:['الحروف بتتشفر أزواج على مربع 5×5.','Letters are encrypted in pairs on a 5×5 square.'],hill:['كل حرفين × مصفوفة المفتاح (mod 26).','Each letter pair × the key matrix (mod 26).'],aes:['AES-128، وضع ECB، 10 جولات.','AES-128, ECB mode, 10 rounds.'],des:['DES، وضع ECB، 16 جولة.','DES, ECB mode, 16 rounds.'],rsa:['c = m^e mod n لكل حرف.','c = m^e mod n for each character.']};
+const norm=s=>s.toUpperCase().replace(/[^A-Z0-9]/g,'');
+let L='ar',S=0,cur,hn=0,solved={},dopen=0,started=0;const x=(a,e)=>L==='ar'?a:e;
+const items=[
+{id:'note',n:['الورقة المكرمشة','Crumpled note'],ti:['كمال كان عارف بالاحتيال','Kamal knew about the fraud'],plain:'KAMAL KNEW ABOUT THE FRAUD',ct:()=>caesar('KAMAL KNEW ABOUT THE FRAUD',4),
+ h:[['كل حرف اتزاح بنفس العدد. جرب أرقام صغيرة.','Every letter is shifted by the same amount. Try small numbers.'],['Caesar بإزاحة 4 في وضع فك التشفير.','Caesar, shift 4, decrypt mode.']],
+ cap:['لقيناها مرمية جنب الزبالة، متكرمشة ومبقّعة بالقهوة.','Found beside the bin, crumpled and coffee-stained.'],cls:'note'},
+{id:'letter',n:['الخطاب المطبوع','Typed letter'],ti:['الموعد: الميناء القديم نص الليل','Meeting: the old port at midnight'],plain:'MEET ME AT THE OLD PORT AT MIDNIGHT',ct:()=>caesar('',0).concat(vig('MEETMEATTHEOLDPORTATMIDNIGHT','NILE').replace(/(.{5})/g,'$1 ').trim()),
+ h:[['الرسالة دي محتاجة كلمة سر مش رقم. دور على حاجة ورا الصورة.','This one needs a keyword, not a number. Check behind the photo.'],['Vigenère، والكلمة السر اسم النهر بالإنجليزي.','Vigenère, and the key is the river’s name.']],
+ cap:['خطاب مطبوع على الآلة الكاتبة، لقيناه على المكتب.','Typewritten letter found on the desk.'],cls:'letter'},
+{id:'receipt',n:['الإيصال','Receipt'],ti:['اتدفع لكمال 50000','Paid to Kamal 50000'],plain:'PAIDKAMALFIFTYTHOUSAND',ct:()=>pf('PAIDKAMALFIFTYTHOUSAND','NILE'),
+ h:[['الإيصال مشفر بخوارزمية بتشفر الحروف أزواج على مربع 5×5. وسالم بيستخدم نفس الكلمة السر دايمًا.','This cipher works on letter pairs in a 5×5 square. Salem always uses the same secret word.'],['Playfair، والمفتاح اسم النهر.','Playfair, and the key is the river’s name.']]},
+{id:'photo',n:['الصورة القديمة','Old photo'],ti:['مفتاح الخطاب: النيل (NILE)','Letter key: the Nile (NILE)']}];
+const scN=[['جنب الزبالة','By the bin'],['المكتب','The desk'],['الدرج','The drawer'],['الرف','The shelf']];
+const scS=[['دور على أي دليل واضغط عليه.','Look for a clue and click it.'],['دور على أي دليل واضغط عليه.','Look for a clue and click it.'],['دور على أي دليل واضغط عليه.','Look for a clue and click it.'],['دور على أي دليل واضغط عليه.','Look for a clue and click it.']];
+const scenes=[`<div class="sc" style="background-image:url(assets/img-ecd5c28235.jpg)"><button class="o hs z" style="left:31%;top:42%;width:36%;height:43%" aria-label="note" onclick="openItem('note')"></button></div>`,
+`<div class="sc" style="background-image:url(assets/img-c356ccb660.jpg)"><button class="o hs z" style="left:28%;top:53%;width:45%;height:35%" aria-label="letter" onclick="openItem('letter')"></button></div>`,
+`<div class="sc" style="background-image:url(assets/img-2d76d43cf2.jpg)"><button class="o hs z" style="left:41%;top:42%;width:34%;height:25%" aria-label="receipt" onclick="openItem('receipt')"></button></div>`,
+`<div class="sc" style="background-image:url(assets/img-c341d0ff96.jpg)"><button class="o hs z" style="left:18%;top:15%;width:49%;height:62%" aria-label="photo" onclick="openItem('photo')"></button></div>`];
+function render(){
+ document.documentElement.lang=L;document.documentElement.dir=L==='ar'?'rtl':'ltr';$('#lg').textContent=L==='ar'?'EN':'AR';
+ if(!started){$('#app').innerHTML=intro();return}
+ const n=Object.keys(solved).length;
+ $('#app').innerHTML=`<h1 class="ttl">${x('القضية الأولى: اختفاء سالم الرشيدي','Case 1: The Disappearance of Salem Al-Rashidi')}</h1><p class="intro">${x('سالم الرشيدي، صاحب شركة استيراد، اختفى ليلة ١٢ نوفمبر ومكتبه مقفول من جوه. كل دليل في مكان مختلف في المكتب. اتنقل بين الأماكن بأي ترتيب، فك الرسائل بآلة التشفير، وبعدين اتهم الجاني.','Salem Al-Rashidi, an importer, vanished on the night of November 12 from a locked office. Each clue is in a different spot. Move between them in any order, decode the messages with the cipher machine, then accuse the culprit.')}</p>
+<div class="bar"><span>${x('الأدلة المكتشفة','Clues found')}: ${n} / ${TOTAL}${n>=TOTAL&&!lock.open?' · 🔓 '+x('الخزنة متاحة','Vault available'):''}</span><button class="btn" onclick="accuse()">${x('وجّه الاتهام','Accuse')}</button></div>
+<div class="tabs">${scN.map((s,i)=>`<button class="btn ${i===S?'on':''}" onclick="S=${i};render()">${x('مشهد '+(i+1),'Scene '+(i+1))}</button>`).join('')}${vtab(n)}</div>
+${S===V?vault():`<div class="stage">${scenes.map((h,i)=>i===S?h:'').join('')}<div class="say">${x(...scS[S])}</div></div>`}
+<section class="board"><h2>${x('لوحة الأدلة','Evidence board')}</h2><div class="pins">${n?Object.keys(solved).map((id,k)=>{const i=items.find(z=>z.id===id);return `<div class="pin" style="--r:${k%2?1.5:-1.5}deg"><b>${x(...i.n)}</b>${x(...i.ti)}</div>`}).join(''):`<p>${x('لسه ما اكتشفتش أي دليل.','No clues yet.')}</p>`}</div></section>`;
+}
+const SIL='<svg viewBox="0 0 24 24" width="30" fill="#6b5f52"><circle cx="12" cy="8" r="4.5"/><path d="M3 22c0-5 4-8 9-8s9 3 9 8z"/></svg>';
+const face=p=>`<span class="av" style="background-image:url(assets/img-616a40f27e.jpg);background-size:700%;background-position:${p}"></span>`;
+const P=[[face('-205px -49px'),['سالم الرشيدي','Salem Al-Rashidi'],['المختفي. صاحب شركة استيراد.','The missing man. Owner of an import company.']],[face('-241px -59px'),['كمال','Kamal'],['شريكه من ١٩٨٥ في الشركة.','His business partner since 1985.']],[`<span class="av" style="background-image:url(assets/img-415b7d75a0.jpg);background-size:560%;background-position:-186px -102px"></span>`,['ليلى','Laila'],['بنته الوحيدة.','His only daughter.']],[`<span class="av" style="background-image:url(assets/img-e328e6443c.jpg);background-size:390%;background-position:-130px -34px"></span>`,['حسن','Hassan'],['السواق الخاص بتاعه.','His personal driver.']]];
+const C=[['كمال','Kamal','شريك سالم في الشركة من ١٩٨٥','Salem’s business partner since 1985','assets/img-0ee5ba5e3f.jpg'],['ليلى','Laila','بنت سالم الوحيدة','Salem’s only daughter','assets/img-052cbe7ff7.jpg'],['حسن','Hassan','السواق الخاص بسالم','Salem’s personal driver','assets/img-0fc87baebc.jpg']];
+function intro(){return `<div class="hero" style="background-image:url(assets/img-ced5c5f245.jpg)"><h1 class="ttl">${x('القضية الأولى: اختفاء سالم الرشيدي','Case 1: The Disappearance of Salem Al-Rashidi')}</h1>${cine()}</div><div class="home"><div class="txt"><h2 class="sec">${x('عن القضية','About the case')}</h2><p>${x('سالم الرشيدي، صاحب شركة استيراد، اختفى ليلة ١٢ نوفمبر ومكتبه مقفول من جوه. فيه تلات مشتبه فيهم. افحص المكان، فك الرسائل، وبعدين اتهم الجاني.','Salem Al-Rashidi, an importer, vanished on the night of November 12 from a locked office. There are three suspects. Search the place, decode the messages, then accuse the culprit.')}</p><button class="btn" onclick="started=1;render()">${x('ابدأ التحقيق','Start investigating')}</button></div><div class="cards">${C.map(c=>`<figure class="card"><span style="background-image:url(${c[4]})"></span><figcaption><b>${x(c[0],c[1])}</b>${x(c[2],c[3])}</figcaption></figure>`).join('')}</div></div>`}
+const CINE=[['ليلة ١٢ نوفمبر. الساعة ١١:٥٨.','The night of November 12. 11:58 PM.'],['مكتب مقفول من جوه. ولا حد سمع حاجة.','An office locked from the inside. Nobody heard a thing.'],['سالم الرشيدي اختفى.','Salem Al-Rashidi is gone.']],CFG={cul:0,code:'NILE',keys:'ABCDEFGHIJKLMNOPQRSTUVWXYZ',hint:['الباسورد هو اسم النهر اللي سالم بيحبه. شوف ضهر الصورة.','The password is the name of Salem’s river. Check the back of the photo.'],vt:['خزنة سالم','Salem’s safe'],doc:['إذن تسليم: مخزن رقم 7، الميناء القديم. التوقيع: ك.','Delivery order: Warehouse 7, the old port. Signed: K.'],chA:['ابلّغ الشرطة وسلّمهم الأدلة','Call the police and hand over the evidence'],chB:['روح المخزن بنفسك الأول','Go to the warehouse yourself first'],gate:['لسه الخزنة مفتوحتش','The vault is still closed','معاك كل الأدلة، بس لازم تفتح الخزنة وتاخد قرارك قبل ما تتهم حد.','You have every clue, but you must open the vault and make your choice before accusing anyone.'],alt:['الإنقاذ المتهور','The reckless rescue','وصلت المخزن قبل الشرطة ولقيت سالم حي، لكن كمال كان مستنيك وهرب في الزحمة. اتقبض عليه بعد أسبوع، وسالم اتعالج من إصابته. (نهاية بديلة)','You reached the warehouse before the police and found Salem alive, but Kamal was waiting and slipped away. He was arrested a week later, and Salem recovered from his injuries. (Alternate ending)']};
+let lock={buf:'',tries:0,open:0,bad:0},ch=null,cineDone=0;
+const TOTAL=items.length,V=scenes.length;
+const vtab=n=>`<button class="btn ${S===V?'on':''}" ${n<TOTAL?'disabled':''} onclick="S=V;render()">${n<TOTAL?'🔒 ':'🔓 '}${x('الخزنة','The Vault')}</button>`;
+const cine=()=>cineDone?'':`<div class="cine">${CINE.map(l=>`<p>${x(...l)}</p>`).join('')}<button class="btn skip" onclick="cineOff()">${x('تخطي','Skip')}</button></div>`;
+function cineOff(){cineDone=1;const c=$('.cine');if(c)c.remove()}
+setTimeout(()=>{const c=$('.cine');if(c&&!cineDone){c.style.opacity=0;setTimeout(cineOff,1000)}},10500);
+function vault(){const n=CFG.code.length;
+ if(!lock.open){const slots=(lock.buf+'_'.repeat(n)).slice(0,n).split('').join(' ');
+  return `<div class="vault"><div class="lockp"><div class="lh"><b>${x('قفل إلكتروني','ELECTRONIC LOCK')}</b><i class="led ${lock.bad?'r':'g'}"></i></div><div class="lcd ${lock.bad?'bad':''}">${slots}</div><div class="keys" style="--c:${CFG.keys.length>10?9:5}">${[...CFG.keys].map(k=>`<button onclick="kp('${k}')">${k}</button>`).join('')}<button onclick="kb()">⌫</button><button class="en" onclick="ko()">OK</button></div><p class="vh">${lock.tries>=2?x(...CFG.hint):x('أدخل الباسورد ('+n+' خانات). المحاولات: '+lock.tries+'/3','Enter the password ('+n+' characters). Attempts: '+lock.tries+'/3')}</p></div></div>`}
+ return `<div class="vault"><div class="lockp"><div class="lh"><b>${x(...CFG.vt)}</b><i class="led g"></i></div><div class="doc">${x(...CFG.doc)}</div>${ch?`<p class="ok">${x('اخترت: ','You chose: ')}${x(...(ch==='A'?CFG.chA:CFG.chB))}</p><p>${x('دلوقتي وجّه الاتهام.','Now make your accusation.')}</p>`:`<p>${x('هتعمل إيه؟','What will you do?')}</p><div class="row"><button class="btn" onclick="pick('A')">${x(...CFG.chA)}</button><button class="btn" onclick="pick('B')">${x(...CFG.chB)}</button></div>`}</div></div>`}
+function kp(k){if(lock.buf.length<CFG.code.length){lock.buf+=k;lock.bad=0;render()}}
+function kb(){lock.buf=lock.buf.slice(0,-1);lock.bad=0;render()}
+function ko(){if(lock.buf===CFG.code){lock.open=1;lock.bad=0}else{lock.tries++;lock.bad=1;lock.buf='';setTimeout(()=>{lock.bad=0;if(S===V&&!lock.open)render()},900)}render()}
+function pick(c){ch=c;render()}
+document.addEventListener('keydown',e=>{if(S!==V||lock.open||!started||$('#m').classList.contains('open'))return;const k=e.key.toUpperCase();if(e.key==='Backspace')kb();else if(e.key==='Enter')ko();else if(k.length===1&&CFG.keys.includes(k))kp(k)});
+const endShow=(a,b,c,d)=>{$('#m').innerHTML=`<div class="mbox"><div class="msg"><h2>${x(a,b)}</h2><p>${x(c,d)}</p><div class="sus"><button class="btn" onclick="closeM()">${x('رجوع','Back')}</button></div></div></div>`;$('#m').classList.add('open')};
+function verdict(i){const nn=Object.keys(solved).length;if(i===CFG.cul&&nn>=TOTAL){if(!lock.open||!ch)return endShow(...CFG.gate);if(ch==='B')return endShow(...CFG.alt)}return verdict0(i)}
+
+function setL(l){L=l;closeM();render()}
+const machine=()=>`<div class="side"><h3>${x('آلة التشفير','Cipher machine')}</h3>
+<label>${x('الخوارزمية','Algorithm')}</label><select id="alg" onchange="calc()"><option value="caesar">Caesar Cipher</option><option value="play">Playfair</option><option value="vig">Vigenère</option><option value="hill">Hill</option><option value="aes">AES</option><option value="des">DES</option><option value="rsa">RSA</option></select>
+<label>${x('المفتاح (رقم أو كلمة)','Key (number or word)')}</label><input id="key" oninput="calc()">
+<label>${x('الوضع','Mode')}</label><select id="mode" onchange="calc()"><option value="1">${x('فك التشفير','Decrypt')}</option><option value="">${x('تشفير','Encrypt')}</option></select>
+<label>${x('النص','Text')}</label><textarea id="inp" rows="3" oninput="calc()"></textarea>
+<div class="row"><button class="btn" onclick="$('#inp').value=cur.ct();calc()">${x('حمّل نص الدليل','Load clue text')}</button></div>
+<label>${x('النتيجة','Result')}</label><div class="out" id="out"></div><div class="stp" id="stp"></div>
+<h3 style="margin-top:16px">${x('اكتب اللي فهمته','Your answer')}</h3><input id="ans"><div class="row"><button class="btn" onclick="check()">${x('تحقق','Check')}</button><button class="btn" onclick="hint()">${x('تلميح','Hint')}</button></div><div class="fb" id="fb"></div></div>`;
+function openItem(id){
+ cur=items.find(z=>z.id===id);hn=0;let l,r='';
+ if(id==='photo'){l=`<button class="flip" id="fl" aria-label="flip" onclick="flipP()"><div class="face front" style="padding:0;background:url(assets/img-616a40f27e.jpg) center/cover"></div><div class="face back" dir="${L==='ar'?'rtl':'ltr'}">${x('على ضفاف النيل، صيف ١٩٨٥.<br>أنا وكمال أيام البداية.<br><br>كلمة السر بتاعتي دايمًا اسم النهر ده.','On the banks of the Nile, summer 1985.<br>Kamal and me, the early days.<br><br>My password is always this river’s name.')}</div></button>`;
+  r=`<div class="side"><h3>${x('الصورة القديمة','Old photo')}</h3><p>${x('اضغط على الصورة علشان تقلبها.','Click the photo to flip it.')}</p><div class="fb" id="fb"></div></div>`;}
+ else{l=id==='receipt'?`<div class="receipt">${x('إيصال تحويل','Transfer receipt')}<hr>No. 88-2041<hr>${cur.ct()}<hr>${x('شكرًا','Thank you')}</div>`:`<div class="paper ${cur.cls}"><small dir="${L==='ar'?'rtl':'ltr'}">${x(...cur.cap)}</small>${cur.ct()}</div>`;r=machine();}
+ $('#m').innerHTML=`<div class="mbox"><button class="x" onclick="closeM()" aria-label="close">✕</button><div class="grid"><div class="view">${l}</div>${r}</div></div>`;$('#m').classList.add('open');if(id!=='photo')calc();}
+function closeM(){$('#m').classList.remove('open')}
+function flipP(){$('#fl').classList.toggle('on');if(!solved.photo){solved.photo=1;render();$('#fb').innerHTML=`<span class="ok">${x('اتضافت للوحة الأدلة: كلمة السر هي NILE.','Added to the board: the key is NILE.')}</span>`}}
+function calc(){const a=$('#alg').value,d=!!$('#mode').value,t=$('#inp').value,o=run(a,t,$('#key').value,d);$('#out').textContent=o;$('#key').placeholder=x(...KH[a]);
+ const p=[...t].filter(c=>A.indexOf(c.toUpperCase())>=0),q=[...o].filter(c=>A.indexOf(c.toUpperCase())>=0);
+ $('#stp').textContent=info(a,$('#key').value,t,d)||(ST[a]&&x(...ST[a]))||p.slice(0,6).map((c,i)=>c.toUpperCase()+'→'+q[i]).join('   ');}
+const arN=s=>s.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[\u064B-\u065F\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/\s+/g,'');
+const AR={note:[/كمال/,/احتيال|نصب/],letter:[/ميناء|ميناه|مرفا/,/منتصف|نص|12/],receipt:[/كمال/,/50000|خمسين/]};
+const ok=v=>norm(v)===norm(cur.plain)||(AR[cur.id]||[]).every(r=>r.test(arN(v)));
+function check(){if(ok($('#ans').value)){solved[cur.id]=1;const nx=Math.min({note:0,letter:1,receipt:2,photo:3}[cur.id]+1,3);setTimeout(()=>{if($('#m').classList.contains('open')){closeM();S=Object.keys(solved).length>=TOTAL?V:nx;render()}},1800);render();$('#fb').innerHTML=`<span class="ok">${x('صح. اتضاف للوحة الأدلة: ','Correct. Added to the board: ')}${x(...cur.ti)}<br>${x('هننتقل للمشهد التالي...','Moving to the next scene...')}</span>`}else $('#fb').innerHTML=`<span class="no">${x('لسه مش مظبوطة. راجع الخوارزمية والمفتاح.','Not yet. Check the algorithm and key.')}</span>`}
+function hint(){$('#fb').textContent=x(...cur.h[Math.min(hn++,1)])}
+const sus=[['كمال (الشريك)','Kamal (partner)'],['ليلى (البنت)','Laila (daughter)'],['حسن (السواق)','Hassan (driver)']];
+function accuse(){$('#m').innerHTML=`<div class="mbox"><button class="x" onclick="closeM()" aria-label="close">✕</button><div class="msg"><h2>${x('مين الجاني؟','Who did it?')}</h2><p>${x('اختار بناءً على الأدلة على اللوحة.','Choose based on the evidence board.')}</p><div class="sus">${sus.map((s,i)=>`<button class="btn" onclick="verdict(${i})">${x(...s)}</button>`).join('')}</div></div></div>`;$('#m').classList.add('open')}
+function verdict0(i){const n=Object.keys(solved).length,ok=i===0;let h,p;
+ if(ok&&n>=4){h=x('القضية اتقفلت','Case closed');p=x('سالم اكتشف احتيال كمال، وكمال استدرجه للميناء القديم. اتقبض عليه وسالم اتلاقى حي. (النهاية الكاملة)','Salem uncovered Kamal’s fraud and Kamal lured him to the old port. Kamal was arrested and Salem was found alive. (Full ending)')}
+ else if(ok){h=x('القاضي رفض القضية','Case dismissed');p=x('ظنك صح بس الأدلة ناقصة، وكمال خرج بكفالة واختفى. (نهاية ناقصة)','You were right, but the evidence was incomplete. Kamal walked free. (Partial ending)')}
+ else{h=x('اتهام غلط','Wrong accusation');p=x('المتهم اتبرّأ والجاني الحقيقي هرب. (نهاية فاشلة)','The accused was cleared and the real culprit escaped. (Failed ending)')}
+ $('#m').innerHTML=`<div class="mbox"><div class="msg"><h2>${h}</h2><p>${p}</p><div class="sus"><button class="btn" onclick="closeM()">${x('رجوع','Back')}</button></div></div></div>`}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeM()});render();
+</script><script>addEventListener('message',function(e){if(e.source===window&&e.data&&e.data.go){location.href=e.data.go+'.html'+(e.data.hash?'#'+e.data.hash:'')}});document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href]');if(a&&a.getAttribute('href')==='#')e.preventDefault()})</script></body></html>

@@ -1,0 +1,3235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CG — Algorithms</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700&family=Special+Elite&family=Alfa+Slab+One&family=DM+Sans:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#3b3d48;
+    --brown:#e3a054;
+    --ink:#f6f1e8;
+    --line:#5a5c6b;
+    --panel:#2f313b;
+    --stage:#262830;
+    --warn:#ef8f7d;
+    --mono:'Special Elite','Courier New',monospace;
+    color-scheme:dark;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--ink);font-family:'Open Sans',Tahoma,sans-serif;-webkit-font-smoothing:antialiased}
+  a{color:inherit;text-decoration:none}
+  button{font:inherit;color:inherit;cursor:pointer}
+
+  .wrap{width:calc(100% - 112px);max-width:1251px;margin:0 auto}
+
+  /* ---- header (same as the other pages) ---- */
+  header .wrap{display:flex;align-items:flex-start;height:111px;padding-top:22px}
+  .logo{display:block;height:68px;flex:none}
+  .logo img{height:100%;width:auto;display:block;filter:drop-shadow(0 2px 3px rgba(0,0,0,.45))}
+  nav{display:flex;gap:56px;margin:21px 19.8% 0 auto}
+  nav a{font-size:15px;letter-spacing:.03em;text-transform:uppercase;color:var(--ink);white-space:nowrap}
+  nav a.active,nav a:hover{color:var(--brown)}
+
+  h1{text-align:center;color:var(--brown);font-size:15.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;margin:6px 0 30px;text-shadow:0 1px 3px rgba(0,0,0,.35)}
+
+  /* ---- split screen ---- */
+  .tool{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);background:var(--panel);margin-bottom:70px}
+  .left{padding:30px 32px 32px;display:flex;flex-direction:column;gap:20px;min-width:0}
+  .right{background:var(--stage);border-left:1px solid var(--line);padding:22px 22px 18px;display:flex;flex-direction:column;gap:14px;min-width:0}
+
+  .left h2{color:var(--brown);font-size:15.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase}
+  .left .sub{font-size:14px;line-height:1.6;color:#d9d3c8;margin-top:4px}
+  label,.lbl{display:block;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--brown);margin-bottom:7px}
+
+  .seg{display:inline-flex;border:1px solid var(--brown);border-radius:2px;overflow:hidden}
+  .seg button{background:transparent;border:0;padding:8px 20px;font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--brown)}
+  .seg button+button{border-left:1px solid var(--brown)}
+  .seg button[aria-pressed="true"]{background:var(--brown);color:#1a1209;font-weight:700}
+  .seg button:focus-visible,.btn:focus-visible,.step:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+
+  textarea,input[type=text]{width:100%;background:var(--stage);border:1px solid var(--line);color:var(--ink);font-family:var(--mono);font-size:17px;line-height:1.5;padding:11px 13px;border-radius:2px}
+  textarea{resize:vertical;min-height:112px}
+  textarea:focus,input[type=text]:focus{outline:none;border-color:var(--brown)}
+  .keyrow{display:flex;gap:8px;align-items:stretch}
+  .keyrow input{flex:1;min-width:0;text-align:center;font-size:20px}
+  .step{width:46px;background:transparent;border:1px solid var(--line);border-radius:2px;font-size:20px;line-height:1;color:var(--brown)}
+  .step:hover{border-color:var(--brown)}
+  .hint{font-size:13px;line-height:1.55;color:#d9d3c8;margin-top:8px;min-height:2.9em}
+  .hint.err{color:var(--warn)}
+
+  .resbox{background:var(--stage);border:1px solid var(--brown);border-radius:2px;padding:13px 15px;min-height:112px;font-family:var(--mono);font-size:19px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink)}
+  .resbox.empty{color:#8d8f9b;font-family:'Open Sans',sans-serif;font-size:14px}
+  .reshead{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+  .reshead .lbl{margin-bottom:7px}
+  .btn{background:transparent;border:1px solid var(--brown);color:var(--brown);padding:6px 14px;border-radius:2px;font-size:13px;letter-spacing:.06em}
+  .btn:hover{background:var(--brown);color:#1a1209}
+  .stat{font-size:13px;color:#d9d3c8;margin-top:8px;min-height:1.6em}
+
+  /* ---- animation panel ---- */
+  .stage{width:100%;height:auto;display:block}
+  .ring{fill:none;stroke:var(--line);stroke-width:1.2}
+  .tick{stroke:var(--line);stroke-width:1}
+  .pl{fill:var(--ink);font-family:'Open Sans',sans-serif;font-weight:600;font-size:16px}
+  .ci{fill:var(--brown);font-family:'Open Sans',sans-serif;font-weight:700;font-size:16px}
+  .on{fill:#1a1209}
+  .cell rect{fill:var(--panel);stroke:var(--line);stroke-width:1.2}
+  .cell text{font-family:var(--mono);font-size:21px;fill:var(--ink)}
+  .cell.act rect{stroke:var(--brown);fill:rgba(227,160,84,.16)}
+  .cell.res text{fill:var(--brown)}
+  .cell.dim text{fill:#8d8f9b}
+  .lab{font-family:'Open Sans',sans-serif;font-size:10px;font-weight:700;letter-spacing:.12em;fill:#8d8f9b}
+  .ct{font-family:'Open Sans',sans-serif;font-size:12px;font-weight:700;letter-spacing:.12em;fill:#8d8f9b;text-transform:uppercase}
+  .cm{font-family:var(--mono);font-size:34px;fill:var(--ink)}
+  .cs{font-family:'Open Sans',sans-serif;font-size:13px;fill:#d9d3c8}
+
+  .ctrl{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+  .ctrl .play{min-width:92px}
+  .speed{display:inline-flex;border:1px solid var(--line);border-radius:2px;overflow:hidden}
+  .speed button{background:transparent;border:0;padding:6px 10px;font-size:12px;color:#d9d3c8}
+  .speed button+button{border-left:1px solid var(--line)}
+  .speed button[aria-pressed="true"]{background:var(--line);color:var(--ink)}
+  .scrub{display:flex;align-items:center;gap:10px;width:100%}
+  .scrub input{flex:1;min-width:0;accent-color:var(--brown)}
+  .scrub span{font-size:12px;color:#d9d3c8;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .note{font-size:12.5px;color:#aeb0bb;min-height:1.3em}
+
+
+  .tool[hidden]{display:none}
+  .cell.out rect{stroke:var(--brown);fill:var(--brown)}
+  .cell.out text{fill:#1a1209}
+  .tabs{display:flex;justify-content:center;margin:0 0 26px}
+  .tabs .seg button{padding:9px 24px}
+  .keytext{text-transform:uppercase;letter-spacing:.14em;font-size:19px}
+  .keytext::placeholder{text-transform:none;letter-spacing:0;font-size:15px;color:#8d8f9b}
+  /* Vigenere square */
+  .vcap{font-family:'Open Sans',sans-serif;font-size:9.5px;font-weight:700;letter-spacing:.18em;fill:#8d8f9b}
+  .vh{fill:#8d8f9b;font-family:'Open Sans',sans-serif;font-size:10px;font-weight:700}
+  .vh.on{fill:var(--brown);font-size:11px}
+  .vg{fill:#6d7080;font-family:'Open Sans',sans-serif;font-size:9.5px;font-weight:600}
+  .vg.r,.vg.c{fill:var(--ink)}
+  .vg.hot{fill:#1a1209;font-weight:800}
+  .vfm{font-family:var(--mono);font-size:15px;fill:var(--ink)}
+  .vfm .b{fill:var(--brown)}
+  .vfly{font-family:var(--mono);font-size:22px;fill:#e3a054;text-anchor:middle;dominant-baseline:central;paint-order:stroke;stroke:#262830;stroke-width:5px;stroke-linejoin:round;pointer-events:none}
+
+  @media (max-width:900px){
+    .wrap{width:calc(100% - 32px)}
+    header .wrap{height:auto;padding-top:14px;padding-bottom:12px;align-items:center}
+    .logo{height:clamp(38px,9vw,60px)}
+    nav{gap:2.6vw;margin:0 0 0 auto}
+    nav a{font-size:clamp(9px,2.5vw,14px);letter-spacing:.02em}
+    .tool{grid-template-columns:1fr;margin-bottom:40px}
+    .right{border-left:0;border-top:1px solid var(--line)}
+    .left{padding:22px 18px 24px}
+    .right{padding:16px 12px 14px}
+  }
+  @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+
+  /* ===== quiz-style redesign ===== */
+  .backlink{display:inline-block;margin:2px 0 0;color:var(--ink);opacity:.8;font-size:14px;letter-spacing:.04em}
+  .backlink:hover{opacity:1;color:var(--brown)}
+  h1.ptitle{font-family:'Alfa Slab One','Playfair Display',Georgia,serif;font-weight:400;font-size:clamp(34px,8.6vw,62px);line-height:1.1;color:#fff;text-transform:none;letter-spacing:0;text-align:center;margin:8px 0 4px;text-shadow:3px 3px 0 rgba(0,0,0,.28)}
+  .psub{text-align:center;font-size:clamp(17px,4.4vw,22px);color:#fff;margin:0 0 28px;text-shadow:0 2px 6px rgba(0,0,0,.35)}
+  .tool{border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.14);border-radius:26px;overflow:hidden;box-shadow:0 14px 34px rgba(0,0,0,.28)}
+  .left h2{display:none}
+  .left{padding:30px 32px 32px}
+  .left .sub{color:#fff;font-size:15px;margin-top:0}
+  .right{background:var(--stage);border-left:1px solid rgba(255,255,255,.12)}
+  label,.lbl{color:#fff;font-family:'DM Sans','Open Sans',sans-serif;opacity:.95}
+  textarea,input[type=text]{background:#fff;color:#1c1d24;border:2px solid transparent;border-radius:10px;box-shadow:0 3px 8px rgba(0,0,0,.18)}
+  textarea:focus,input[type=text]:focus{border-color:var(--brown)}
+  .keytext::placeholder,textarea::placeholder{color:#8a8b95}
+  .seg{border:0;border-radius:999px;background:rgba(0,0,0,.22);padding:3px}
+  .seg button{border-radius:999px;color:#fff;padding:8px 22px;font-family:'DM Sans','Open Sans',sans-serif;font-weight:700}
+  .seg button+button{border-left:0}
+  .seg button[aria-pressed="true"]{background:#fff;color:#1c1d24}
+  .step{background:#fff;border:0;border-radius:10px;color:#1c1d24;box-shadow:0 3px 8px rgba(0,0,0,.18)}
+  .step:hover{background:var(--brown)}
+  .btn{background:#fff;border:0;color:#1c1d24;border-radius:999px;padding:8px 18px;font-weight:700;font-family:'DM Sans','Open Sans',sans-serif;box-shadow:0 3px 8px rgba(0,0,0,.18)}
+  .btn:hover{background:var(--brown);color:#1a1209}
+  .resbox{background:#fff;color:#1c1d24;border:0;border-radius:12px;box-shadow:0 3px 10px rgba(0,0,0,.22)}
+  .resbox.empty{color:#7b7c86}
+  .hint,.stat{color:#fff;opacity:.9}
+  .hint.err{color:#ffb4a6;opacity:1}
+  .speed{border:0;border-radius:999px;background:rgba(255,255,255,.1)}
+  .speed button{color:#fff;padding:7px 12px}
+  .speed button+button{border-left:0}
+  .speed button[aria-pressed="true"]{background:var(--brown);color:#1a1209;font-weight:700}
+  .note{color:#c9cbd6}
+  @media (max-width:900px){
+    h1.ptitle{margin-top:4px}.psub{margin-bottom:20px}
+    .tool{border-radius:22px}
+    .right{border-left:0;border-top:1px solid rgba(255,255,255,.12)}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <a class="logo" href="index.html" aria-label="CG"><img src="assets/img-07c955984b.png" alt="CG"></a>
+    <nav>
+      <a href="index.html">Home</a>
+      <a href="investigations.html">Investigations</a>
+      <a href="prisoner.html">Prisoner</a>
+      <a class="active" href="algorithms.html">Algorithms</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <a class="backlink" href="algorithms.html">&larr; All algorithms</a>
+  <h1 class="ptitle" id="ptitle">Caesar Cipher</h1>
+  <p class="psub" id="psub">Classic cipher</p>
+
+  <section class="tool" id="tool-caesar">
+    <!-- ================= left: input + instant result ================= -->
+    <div class="left">
+      <div>
+        <h2>Caesar Cipher</h2>
+        <p class="sub">Every letter moves along the alphabet by the key. Anything that is not a letter stays as it is.</p>
+      </div>
+
+      <div>
+        <span class="lbl" id="modeLbl">Mode</span>
+        <div class="seg" role="group" aria-labelledby="modeLbl">
+          <button type="button" id="mEnc" aria-pressed="true">Encrypt</button>
+          <button type="button" id="mDec" aria-pressed="false">Decrypt</button>
+        </div>
+      </div>
+
+      <div>
+        <label for="text">Text</label>
+        <textarea id="text" dir="auto" spellcheck="false" placeholder="Type or paste your text">Hello, World! 123</textarea>
+      </div>
+
+      <div>
+        <label for="key">Key</label>
+        <div class="keyrow">
+          <button type="button" class="step" id="kMinus" aria-label="Decrease key">&minus;</button>
+          <input type="text" id="key" inputmode="numeric" autocomplete="off" value="3" aria-describedby="keymsg">
+          <button type="button" class="step" id="kPlus" aria-label="Increase key">+</button>
+        </div>
+        <p class="hint" id="keymsg" aria-live="polite"></p>
+      </div>
+
+      <div>
+        <div class="reshead">
+          <span class="lbl">Result</span>
+          <button type="button" class="btn" id="copy">Copy</button>
+        </div>
+        <div class="resbox" id="result" dir="auto" aria-live="polite"></div>
+        <p class="stat" id="stat"></p>
+      </div>
+    </div>
+
+    <!-- ================= right: step-by-step animation ================= -->
+    <div class="right">
+      <svg class="stage" id="stage" viewBox="0 0 552 570" role="img" aria-label="Animation showing how each letter is shifted on a cipher wheel"></svg>
+      <p class="note" id="anote"></p>
+      <div class="ctrl">
+        <button type="button" class="btn play" id="play">Pause</button>
+        <button type="button" class="btn" id="replay">Replay</button>
+        <div class="speed" role="group" aria-label="Speed">
+          <button type="button" data-s="0.5" aria-pressed="false">0.5&times;</button>
+          <button type="button" data-s="1" aria-pressed="true">1&times;</button>
+          <button type="button" data-s="2" aria-pressed="false">2&times;</button>
+        </div>
+      </div>
+      <div class="scrub">
+        <input type="range" id="scrub" min="0" max="1000" value="0" aria-label="Animation position">
+        <span id="time">0:00 / 0:00</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="tool" id="tool-vigenere" hidden>
+    <!-- ================= left: input + instant result ================= -->
+    <div class="left">
+      <div>
+        <h2>Vigen&egrave;re Cipher</h2>
+        <p class="sub">Each letter is shifted by the matching letter of a repeating key (A&nbsp;=&nbsp;0 &hellip; Z&nbsp;=&nbsp;25). Anything that is not a letter stays as it is and does not use up a key letter.</p>
+      </div>
+
+      <div>
+        <span class="lbl" id="vModeLbl">Mode</span>
+        <div class="seg" role="group" aria-labelledby="vModeLbl">
+          <button type="button" id="vEnc" aria-pressed="true">Encrypt</button>
+          <button type="button" id="vDec" aria-pressed="false">Decrypt</button>
+        </div>
+      </div>
+
+      <div>
+        <label for="vText">Text</label>
+        <textarea id="vText" dir="auto" spellcheck="false" placeholder="Type or paste your text">Attack at dawn! Meet me at 9:30.</textarea>
+      </div>
+
+      <div>
+        <label for="vKey">Key</label>
+        <input type="text" id="vKey" class="keytext" autocomplete="off" autocapitalize="characters" spellcheck="false" value="LEMON" aria-describedby="vKeymsg" placeholder="A word, for example LEMON">
+        <p class="hint" id="vKeymsg" aria-live="polite"></p>
+      </div>
+
+      <div>
+        <div class="reshead">
+          <span class="lbl">Result</span>
+          <button type="button" class="btn" id="vCopy">Copy</button>
+        </div>
+        <div class="resbox" id="vResult" dir="auto" aria-live="polite"></div>
+        <p class="stat" id="vStat"></p>
+      </div>
+    </div>
+
+    <!-- ================= right: step-by-step animation ================= -->
+    <div class="right">
+      <svg class="stage" id="vStage" viewBox="0 0 552 606" role="img" aria-label="Animation showing how each letter is found on the Vigen&egrave;re square"></svg>
+      <p class="note" id="vNote"></p>
+      <div class="ctrl">
+        <button type="button" class="btn play" id="vPlay">Pause</button>
+        <button type="button" class="btn" id="vReplay">Replay</button>
+        <div class="speed" role="group" aria-label="Speed">
+          <button type="button" data-s="0.5" aria-pressed="false">0.5&times;</button>
+          <button type="button" data-s="1" aria-pressed="true">1&times;</button>
+          <button type="button" data-s="2" aria-pressed="false">2&times;</button>
+        </div>
+      </div>
+      <div class="scrub">
+        <input type="range" id="vScrub" min="0" max="1000" value="0" aria-label="Animation position">
+        <span id="vTime">0:00 / 0:00</span>
+      </div>
+    </div>
+  </section>
+  <section class="tool" id="tool-playfair" hidden>
+    <div class="left">
+      <div>
+        <h2>Playfair Cipher</h2>
+        <p class="sub">Letters are encrypted in pairs using a 5&times;5 square built from a keyword. J counts as I, and anything that is not a letter is dropped.</p>
+      </div>
+
+      <div>
+        <span class="lbl" id="pModeLbl">Mode</span>
+        <div class="seg" role="group" aria-labelledby="pModeLbl">
+          <button type="button" id="pEnc" aria-pressed="true">Encrypt</button>
+          <button type="button" id="pDec" aria-pressed="false">Decrypt</button>
+        </div>
+      </div>
+
+      <div>
+        <label for="pText">Text</label>
+        <textarea id="pText" dir="auto" spellcheck="false" placeholder="Type or paste your text">Hide the gold in the tree stump</textarea>
+      </div>
+
+      <div>
+        <label for="pKey">Keyword</label>
+        <input type="text" id="pKey" class="keytext" autocomplete="off" autocapitalize="characters" spellcheck="false" value="PLAYFAIR EXAMPLE" aria-describedby="pKeymsg" placeholder="A word, for example MONARCHY">
+        <p class="hint" id="pKeymsg" aria-live="polite"></p>
+      </div>
+
+      <div>
+        <div class="reshead">
+          <span class="lbl">Result</span>
+          <button type="button" class="btn" id="pCopy">Copy</button>
+        </div>
+        <div class="resbox" id="pResult" dir="auto" aria-live="polite"></div>
+        <p class="stat" id="pStat"></p>
+      </div>
+    </div>
+
+    <div class="right">
+      <svg class="stage" id="pStage" viewBox="0 0 552 560" role="img" aria-label="Animation showing how each pair of letters is encrypted on the Playfair square"></svg>
+      <p class="note" id="pNote"></p>
+      <div class="ctrl">
+        <button type="button" class="btn play" id="pPlay">Pause</button>
+        <button type="button" class="btn" id="pReplay">Replay</button>
+        <div class="speed" role="group" aria-label="Speed">
+          <button type="button" data-s="0.5" aria-pressed="false">0.5&times;</button>
+          <button type="button" data-s="1" aria-pressed="true">1&times;</button>
+          <button type="button" data-s="2" aria-pressed="false">2&times;</button>
+        </div>
+      </div>
+      <div class="scrub">
+        <input type="range" id="pScrub" min="0" max="1000" value="0" aria-label="Animation position">
+        <span id="pTime">0:00 / 0:00</span>
+      </div>
+    </div>
+  </section>
+
+    <section class="tool" id="tool-des" hidden>
+    <style>
+      #tool-des .lab2{font-family:'Open Sans',sans-serif;font-size:16px;font-weight:700;letter-spacing:.04em;fill:#c4c6d1}
+      #tool-des #dNote{font-size:14.5px;line-height:1.55;color:#e8e9f0;min-height:10.5em}
+      #tool-des #dNote b{display:block;color:var(--brown);letter-spacing:.06em;text-transform:uppercase;font-size:12.5px;margin-bottom:3px}
+      #tool-des #dNote code{font-family:var(--mono);background:rgba(255,255,255,.1);padding:0 4px;border-radius:3px;white-space:nowrap}
+    </style>
+    <div class="left">
+      <div>
+        <h2>DES</h2>
+        <p class="sub">DES scrambles one 64-bit block at a time. A 56-bit key (8 parity bits are ignored) makes 16 subkeys, one for each round.</p>
+      </div>
+
+      <div>
+        <span class="lbl" id="dModeLbl">Mode</span>
+        <div class="seg" role="group" aria-labelledby="dModeLbl">
+          <button type="button" id="dEnc" aria-pressed="true">Encrypt</button>
+          <button type="button" id="dDec" aria-pressed="false">Decrypt</button>
+        </div>
+      </div>
+
+      <div>
+        <span class="lbl" id="dFmtLbl">Input format</span>
+        <div class="seg" role="group" aria-labelledby="dFmtLbl">
+          <button type="button" id="dHex" aria-pressed="true">Hex</button>
+          <button type="button" id="dTxt" aria-pressed="false">Text</button>
+        </div>
+      </div>
+
+      <div>
+        <label for="dText" id="dTextLbl">Plaintext (16 hex digits)</label>
+        <input type="text" id="dText" class="keytext" autocomplete="off" spellcheck="false" value="0123456789ABCDEF" aria-describedby="dTextmsg">
+        <p class="hint" id="dTextmsg" aria-live="polite"></p>
+      </div>
+
+      <div>
+        <label for="dKey" id="dKeyLbl">Key (16 hex digits)</label>
+        <input type="text" id="dKey" class="keytext" autocomplete="off" spellcheck="false" value="133457799BBCDFF1" aria-describedby="dKeymsg">
+        <p class="hint" id="dKeymsg" aria-live="polite"></p>
+      </div>
+
+      <div>
+        <div class="reshead">
+          <span class="lbl">Result</span>
+          <button type="button" class="btn" id="dCopy">Copy</button>
+        </div>
+        <div class="resbox" id="dResult" aria-live="polite"></div>
+        <p class="stat" id="dStat"></p>
+      </div>
+    </div>
+
+    <div class="right">
+      <svg class="stage" id="dStage" viewBox="0 0 552 400" role="img" aria-label="Animation of the 16 DES rounds"></svg>
+      <p class="note" id="dNote"></p>
+      <div class="ctrl">
+        <button type="button" class="btn play" id="dPlay">Pause</button>
+        <button type="button" class="btn" id="dPrev">&lsaquo; Step</button>
+        <button type="button" class="btn" id="dNext">Step &rsaquo;</button>
+        <button type="button" class="btn" id="dReplay">Replay</button>
+        <div class="speed" role="group" aria-label="Speed">
+          <button type="button" data-s="1" aria-pressed="true">1&times;</button>
+          <button type="button" data-s="2" aria-pressed="false">2&times;</button>
+          <button type="button" data-s="4" aria-pressed="false">4&times;</button>
+        </div>
+      </div>
+      <div class="scrub">
+        <input type="range" id="dScrub" min="0" max="1000" value="0" aria-label="Animation position">
+        <span id="dTime">0:00 / 0:00</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="tool" id="tool-aes" hidden>
+    <style>
+      #tool-aes .lab2{font-family:'Open Sans',sans-serif;font-size:11px;font-weight:700;letter-spacing:.14em;fill:#9a9cab}
+      #tool-aes #aNote{font-size:14.5px;line-height:1.55;color:#e8e9f0;min-height:7.6em}
+      #tool-aes #aNote b{display:block;color:var(--brown);letter-spacing:.06em;text-transform:uppercase;font-size:12.5px;margin-bottom:3px}
+      #tool-aes #aNote code{font-family:var(--mono);background:rgba(255,255,255,.1);padding:0 4px;border-radius:3px;white-space:nowrap}
+    </style>
+    <div class="left">
+      <div>
+        <h2>AES</h2>
+        <p class="sub">AES scrambles one 128-bit block (16 bytes) at a time. The key can be 128, 192 or 256 bits, which means 10, 12 or 14 rounds.</p>
+      </div>
+
+      <div>
+        <span class="lbl" id="aModeLbl">Mode</span>
+        <div class="seg" role="group" aria-labelledby="aModeLbl">
+          <button type="button" id="aEnc" aria-pressed="true">Encrypt</button>
+          <button type="button" id="aDec" aria-pressed="false">Decrypt</button>
+        </div>
+      </div>
+
+      <div>
+        <span class="lbl" id="aSizeLbl">Key size</span>
+        <div class="seg" role="group" aria-labelledby="aSizeLbl">
+          <button type="button" id="a128" aria-pressed="true">128</button>
+          <button type="button" id="a192" aria-pressed="false">192</button>
+          <button type="button" id="a256" aria-pressed="false">256</button>
+        </div>
+      </div>
+
+      <div>
+        <span class="lbl" id="aFmtLbl">Input format</span>
+        <div class="seg" role="group" aria-labelledby="aFmtLbl">
+          <button type="button" id="aHex" aria-pressed="true">Hex</button>
+          <button type="button" id="aTxt" aria-pressed="false">Text</button>
+        </div>
+      </div>
+
+      <div>
+        <label for="aText" id="aTextLbl">Plaintext (32 hex digits)</label>
+        <input type="text" id="aText" class="keytext" autocomplete="off" spellcheck="false" value="00112233445566778899AABBCCDDEEFF" aria-describedby="aTextmsg">
+        <p class="hint" id="aTextmsg" aria-live="polite"></p>
+      </div>
+
+      <div>
+        <label for="aKey" id="aKeyLbl">Key (32 hex digits)</label>
+        <input type="text" id="aKey" class="keytext" autocomplete="off" spellcheck="false" value="000102030405060708090A0B0C0D0E0F" aria-describedby="aKeymsg">
+        <p class="hint" id="aKeymsg" aria-live="polite"></p>
+      </div>
+
+      <div>
+        <div class="reshead">
+          <span class="lbl">Result</span>
+          <button type="button" class="btn" id="aCopy">Copy</button>
+        </div>
+        <div class="resbox" id="aResult" aria-live="polite"></div>
+        <p class="stat" id="aStat"></p>
+      </div>
+    </div>
+
+    <div class="right">
+      <svg class="stage" id="aStage" viewBox="0 0 552 584" role="img" aria-label="Animation of the AES rounds on a 4 by 4 grid of bytes"></svg>
+      <p class="note" id="aNote"></p>
+      <div class="ctrl">
+        <button type="button" class="btn play" id="aPlay">Pause</button>
+        <button type="button" class="btn" id="aPrev">&lsaquo; Step</button>
+        <button type="button" class="btn" id="aNext">Step &rsaquo;</button>
+        <button type="button" class="btn" id="aReplay">Replay</button>
+        <div class="speed" role="group" aria-label="Speed">
+          <button type="button" data-s="1" aria-pressed="true">1&times;</button>
+          <button type="button" data-s="2" aria-pressed="false">2&times;</button>
+          <button type="button" data-s="4" aria-pressed="false">4&times;</button>
+        </div>
+      </div>
+      <div class="scrub">
+        <input type="range" id="aScrub" min="0" max="1000" value="0" aria-label="Animation position">
+        <span id="aTime">0:00 / 0:00</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="tool" id="tool-rsa" hidden>
+    <style>
+      #tool-rsa .lab2{font-family:'Open Sans',sans-serif;font-size:11px;font-weight:700;letter-spacing:.14em;fill:#9a9cab}
+      #tool-rsa #rNote{font-size:14.5px;line-height:1.55;color:#e8e9f0;min-height:7.6em}
+      #tool-rsa #rNote b{display:block;color:var(--brown);letter-spacing:.06em;text-transform:uppercase;font-size:12.5px;margin-bottom:3px}
+      #tool-rsa #rNote code{font-family:var(--mono);background:rgba(255,255,255,.1);padding:0 4px;border-radius:3px;white-space:nowrap}
+      #tool-rsa .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+      #tool-rsa .two input{text-align:center}
+      #tool-rsa #rKeys{min-height:0;font-size:15px;padding:10px 14px}
+      #tool-rsa .keytext{text-transform:none}
+    </style>
+    <div class="left">
+      <div>
+        <h2>RSA</h2>
+        <p class="sub">RSA uses two keys. Anyone can lock a message with the public key (n, e), but only the owner of the private key d can unlock it. Use small primes here so every step can be followed.</p>
+      </div>
+
+      <div>
+        <span class="lbl" id="rModeLbl">Mode</span>
+        <div class="seg" role="group" aria-labelledby="rModeLbl">
+          <button type="button" id="rEnc" aria-pressed="true">Encrypt</button>
+          <button type="button" id="rDec" aria-pressed="false">Decrypt</button>
+        </div>
+      </div>
+
+      <div>
+        <span class="lbl" id="rFmtLbl">Message type</span>
+        <div class="seg" role="group" aria-labelledby="rFmtLbl">
+          <button type="button" id="rTxt" aria-pressed="true">Text</button>
+          <button type="button" id="rNum" aria-pressed="false">Number</button>
+        </div>
+      </div>
+
+      <div>
+        <span class="lbl">Two different primes</span>
+        <div class="two">
+          <input type="text" id="rP" class="keytext" inputmode="numeric" autocomplete="off" spellcheck="false" value="61" aria-label="Prime p">
+          <input type="text" id="rQ" class="keytext" inputmode="numeric" autocomplete="off" spellcheck="false" value="53" aria-label="Prime q">
+        </div>
+        <p class="hint" id="rPQmsg" aria-live="polite"></p>
+      </div>
+
+      <div>
+        <label for="rE">Public exponent e</label>
+        <input type="text" id="rE" class="keytext" inputmode="numeric" autocomplete="off" spellcheck="false" value="17" aria-describedby="rEmsg">
+        <p class="hint" id="rEmsg" aria-live="polite"></p>
+      </div>
+
+      <div>
+        <label for="rText" id="rTextLbl">Message (each character is locked on its own)</label>
+        <textarea id="rText" dir="auto" spellcheck="false" placeholder="Type or paste your text">Hello!</textarea>
+        <p class="hint" id="rTextmsg" aria-live="polite"></p>
+      </div>
+
+      <div>
+        <span class="lbl">Keys</span>
+        <div class="resbox" id="rKeys" aria-live="polite"></div>
+      </div>
+
+      <div>
+        <div class="reshead">
+          <span class="lbl">Result</span>
+          <button type="button" class="btn" id="rCopy">Copy</button>
+        </div>
+        <div class="resbox" id="rResult" dir="auto" aria-live="polite"></div>
+        <p class="stat" id="rStat"></p>
+      </div>
+    </div>
+
+    <div class="right">
+      <svg class="stage" id="rStage" viewBox="0 0 552 560" role="img" aria-label="Animation of RSA key generation and modular exponentiation"></svg>
+      <p class="note" id="rNote"></p>
+      <div class="ctrl">
+        <button type="button" class="btn play" id="rPlay">Pause</button>
+        <button type="button" class="btn" id="rPrev">&lsaquo; Step</button>
+        <button type="button" class="btn" id="rNext">Step &rsaquo;</button>
+        <button type="button" class="btn" id="rReplay">Replay</button>
+        <div class="speed" role="group" aria-label="Speed">
+          <button type="button" data-s="1" aria-pressed="true">1&times;</button>
+          <button type="button" data-s="2" aria-pressed="false">2&times;</button>
+          <button type="button" data-s="4" aria-pressed="false">4&times;</button>
+        </div>
+      </div>
+      <div class="scrub">
+        <input type="range" id="rScrub" min="0" max="1000" value="0" aria-label="Animation position">
+        <span id="rTime">0:00 / 0:00</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="tool" id="tool-hill" hidden>
+    <style>
+      #tool-hill .lab2{font-family:'Open Sans',sans-serif;font-size:16px;font-weight:700;letter-spacing:.04em;fill:#c4c6d1}
+      #tool-hill #hNote{font-size:14.5px;line-height:1.55;color:#e8e9f0;min-height:8.5em}
+      #tool-hill #hNote b{display:block;color:var(--brown);letter-spacing:.06em;text-transform:uppercase;font-size:12.5px;margin-bottom:3px}
+      #tool-hill #hNote code{font-family:var(--mono);background:rgba(255,255,255,.1);padding:0 4px;border-radius:3px;white-space:nowrap}
+      #tool-hill .hmat{display:grid;gap:8px;max-width:250px;margin-top:6px}
+      #tool-hill .hmat input{width:100%;min-width:0;padding:10px 4px;text-align:center;font-family:var(--mono);font-size:18px}
+    </style>
+    <div class="left">
+      <div>
+        <h2>Hill Cipher</h2>
+        <p class="sub">Letters become numbers (A = 0 ... Z = 25). Blocks of letters are multiplied by a key matrix, and the answer is taken mod 26. Anything that is not a letter is dropped.</p>
+      </div>
+
+      <div>
+        <span class="lbl" id="hModeLbl">Mode</span>
+        <div class="seg" role="group" aria-labelledby="hModeLbl">
+          <button type="button" id="hEnc" aria-pressed="true">Encrypt</button>
+          <button type="button" id="hDec" aria-pressed="false">Decrypt</button>
+        </div>
+      </div>
+
+      <div>
+        <span class="lbl" id="hSizeLbl">Matrix size</span>
+        <div class="seg" role="group" aria-labelledby="hSizeLbl">
+          <button type="button" id="hS2" aria-pressed="true">2 &times; 2</button>
+          <button type="button" id="hS3" aria-pressed="false">3 &times; 3</button>
+        </div>
+      </div>
+
+      <div>
+        <label for="hText">Text</label>
+        <textarea id="hText" dir="auto" spellcheck="false" placeholder="Type or paste your text">Help me now</textarea>
+        <p class="hint" id="hTextmsg" aria-live="polite"></p>
+      </div>
+
+      <div>
+        <span class="lbl">Key matrix (numbers 0 to 25)</span>
+        <div class="hmat" id="hMat"></div>
+        <p class="hint" id="hKeymsg" aria-live="polite"></p>
+      </div>
+
+      <div>
+        <div class="reshead">
+          <span class="lbl">Result</span>
+          <button type="button" class="btn" id="hCopy">Copy</button>
+        </div>
+        <div class="resbox" id="hResult" dir="auto" aria-live="polite"></div>
+        <p class="stat" id="hStat"></p>
+      </div>
+    </div>
+
+    <div class="right">
+      <svg class="stage" id="hStage" viewBox="0 0 552 430" role="img" aria-label="Animation of the Hill cipher: letters, key matrix, multiplication and mod 26"></svg>
+      <p class="note" id="hNote"></p>
+      <div class="ctrl">
+        <button type="button" class="btn play" id="hPlay">Pause</button>
+        <button type="button" class="btn" id="hPrev">&lsaquo; Step</button>
+        <button type="button" class="btn" id="hNext">Step &rsaquo;</button>
+        <button type="button" class="btn" id="hReplay">Replay</button>
+        <div class="speed" role="group" aria-label="Speed">
+          <button type="button" data-s="1" aria-pressed="true">1&times;</button>
+          <button type="button" data-s="2" aria-pressed="false">2&times;</button>
+          <button type="button" data-s="4" aria-pressed="false">4&times;</button>
+        </div>
+      </div>
+      <div class="scrub">
+        <input type="range" id="hScrub" min="0" max="1000" value="0" aria-label="Animation position">
+        <span id="hTime">0:00 / 0:00</span>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<script>
+(() => {
+  const $ = s => document.querySelector(s);
+  const NS = 'http://www.w3.org/2000/svg';
+  const el = (tag, attrs, parent) => {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs || {}) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  };
+  const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+  const ease = p => p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+  const ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+
+  /* ============================================================
+     Cipher logic (shared by the instant result and the animation)
+     ============================================================ */
+  // Accepts Arabic-Indic digits and the typographic minus; returns the key reduced to 0..25.
+  function parseKey(raw) {
+    let s = String(raw).trim()
+      .replace(/[٠-٩]/g, d => d.charCodeAt(0) - 0x0660)
+      .replace(/[۰-۹]/g, d => d.charCodeAt(0) - 0x06F0)
+      .replace(/[−‒–]/g, '-');
+    if (s === '') return { ok: false, msg: 'Enter a key.' };
+    if (!/^[+-]?\d+$/.test(s)) return { ok: false, msg: 'The key must be a whole number, for example 3 or −5.' };
+    const big = BigInt(s);
+    const k = Number(((big % 26n) + 26n) % 26n);
+    return { ok: true, k, raw: big };
+  }
+
+  // One character. s = forward shift 0..25. Only A-Z and a-z are shifted; case is kept.
+  function shiftChar(ch, s) {
+    if (ch.length === 1) {
+      const c = ch.charCodeAt(0);
+      if (c >= 65 && c <= 90) return { out: String.fromCharCode((c - 65 + s) % 26 + 65), p: c - 65, letter: true };
+      if (c >= 97 && c <= 122) return { out: String.fromCharCode((c - 97 + s) % 26 + 97), p: c - 97, letter: true };
+    }
+    return { out: ch, p: -1, letter: false };
+  }
+
+  /* ============================================================
+     Static drawing: wheel + strips
+     ============================================================ */
+  const stage = $('#stage');
+  const CX = 276, CY = 214, STEP = 360 / 26;
+  const R_OUT = 200, R_OB = 160, R_IB = 150, R_IN = 110, RL_OUT = 180, RL_IN = 130;
+  const pos = (deg, r) => { const t = deg * Math.PI / 180; return [CX + r * Math.sin(t), CY - r * Math.cos(t)]; };
+
+  el('circle', { cx: CX, cy: CY, r: R_OUT, fill: '#2f313b', class: 'ring' }, stage);
+  el('circle', { cx: CX, cy: CY, r: R_OB, class: 'ring' }, stage);
+  for (let j = 0; j < 26; j++) {
+    const [x1, y1] = pos((j - .5) * STEP, R_OB), [x2, y2] = pos((j - .5) * STEP, R_OUT);
+    el('line', { x1, y1, x2, y2, class: 'tick' }, stage);
+  }
+  const outerDisc = [], outerTxt = [];
+  for (let j = 0; j < 26; j++) {
+    const [x, y] = pos(j * STEP, RL_OUT);
+    outerDisc.push(el('circle', { cx: x, cy: y, r: 13, fill: '#e3a054', opacity: 0 }, stage));
+    const t = el('text', { transform: `translate(${x} ${y}) rotate(${j * STEP})`, 'text-anchor': 'middle', 'dominant-baseline': 'central', class: 'pl' }, stage);
+    t.textContent = ABC[j]; outerTxt.push(t);
+  }
+
+  const inner = el('g', {}, stage);
+  el('circle', { cx: CX, cy: CY, r: R_IB, fill: '#343640', class: 'ring' }, inner);
+  for (let j = 0; j < 26; j++) {
+    const [x1, y1] = pos((j - .5) * STEP, R_IN), [x2, y2] = pos((j - .5) * STEP, R_IB);
+    el('line', { x1, y1, x2, y2, class: 'tick' }, inner);
+  }
+  const innerDisc = [], innerTxt = [];
+  for (let j = 0; j < 26; j++) {
+    const [x, y] = pos(j * STEP, RL_IN);
+    innerDisc.push(el('circle', { cx: x, cy: y, r: 13, fill: '#e3a054', opacity: 0 }, inner));
+    const t = el('text', { transform: `translate(${x} ${y}) rotate(${j * STEP})`, 'text-anchor': 'middle', 'dominant-baseline': 'central', class: 'ci' }, inner);
+    t.textContent = ABC[j]; innerTxt.push(t);
+  }
+  el('circle', { cx: CX, cy: CY, r: R_IN, fill: '#262830', class: 'ring' }, stage);
+  const sector = el('path', { fill: '#e3a054', opacity: 0, 'pointer-events': 'none' }, stage);
+  const cTop = el('text', { x: CX, y: CY - 44, 'text-anchor': 'middle', class: 'ct' }, stage);
+  const cMain = el('text', { x: CX, y: CY + 6, 'text-anchor': 'middle', class: 'cm' }, stage);
+  const cSub = el('text', { x: CX, y: CY + 40, 'text-anchor': 'middle', class: 'cs' }, stage);
+
+  // strips
+  const MAXA = 30, CELL = 44, WL = 64, WR = 508, SX = 286;
+  const YIN = 452, YOUT = 506;
+  const clip = el('clipPath', { id: 'win' }, el('defs', {}, stage));
+  el('rect', { x: WL, y: 440, width: WR - WL, height: 120 }, clip);
+  el('text', { x: 10, y: YIN + 25, class: 'lab' }, stage).textContent = 'TEXT';
+  el('text', { x: 10, y: YOUT + 25, class: 'lab' }, stage).textContent = 'RESULT';
+  el('path', { d: `M${SX} ${YIN - 8}l-6 -8h12z`, fill: '#e3a054' }, stage);
+  const strips = el('g', { 'clip-path': 'url(#win)' }, stage);
+  const inCells = [], outCells = [];
+  function mkCell(y) {
+    const g = el('g', { class: 'cell' }, strips);
+    el('rect', { x: -20, y, width: 40, height: 40, rx: 3 }, g);
+    const t = el('text', { x: 0, y: y + 27, 'text-anchor': 'middle' }, g);
+    return { g, t };
+  }
+  for (let i = 0; i < MAXA; i++) { inCells.push(mkCell(YIN)); outCells.push(mkCell(YOUT)); }
+
+  /* ============================================================
+     State
+     ============================================================ */
+  const SETUP = 1.6, T_LET = 1.1, T_OTH = .45, T_HOLD = 1.6;
+  let S = null;                 // plan for the current inputs
+  let mode = 'enc';
+  let t = 0, playing = true, speed = 1, lastTs = 0;
+  const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const visible = ch => ch === ' ' ? '␣' : ch === '\n' ? '↵' : ch === '\t' ? '⇥' : ch;
+
+  function plan() {
+    const text = $('#text').value;
+    const pk = parseKey($('#key').value);
+    const dec = mode === 'dec';
+    const msg = $('#keymsg'), res = $('#result'), stat = $('#stat');
+    msg.classList.remove('err');
+
+    let k = 0, s = 0;
+    if (pk.ok) {
+      k = pk.k; s = dec ? (26 - k) % 26 : k;
+      const rawTxt = pk.raw.toString().replace('-', '−');
+      let line = dec ? `Decrypting moves every letter back by ${k}.` : `Encrypting moves every letter forward by ${k}.`;
+      if (String(pk.raw) !== String(k)) line = `Key ${rawTxt} is the same as ${k} (the alphabet wraps around every 26). ` + line;
+      if (k === 0) line = 'Key 0, or any multiple of 26, leaves the text unchanged.';
+      msg.textContent = line;
+    } else {
+      msg.textContent = pk.msg; msg.classList.add('err');
+    }
+
+    // instant result for the whole text
+    const all = Array.from(text);
+    let out = '', letters = 0;
+    if (pk.ok) for (const ch of all) { const r = shiftChar(ch, s); out += r.out; if (r.letter) letters++; }
+    if (!text) { res.textContent = 'Your result appears here.'; res.classList.add('empty'); stat.textContent = ''; }
+    else if (!pk.ok) { res.textContent = 'Fix the key to see the result.'; res.classList.add('empty'); stat.textContent = ''; }
+    else {
+      res.textContent = out; res.classList.remove('empty');
+      const others = all.length - letters;
+      stat.textContent = `${letters} ${letters === 1 ? 'letter' : 'letters'} shifted · ${others} other ${others === 1 ? 'character' : 'characters'} left as they are`;
+    }
+
+    // plan for the animation (first MAXA characters)
+    const chars = pk.ok ? all.slice(0, MAXA) : [];
+    const items = chars.map(ch => ({ ch, ...shiftChar(ch, s) }));
+    const starts = [], durs = []; let acc = 0;
+    items.forEach(it => { starts.push(acc); const d = it.letter ? T_LET : T_OTH; durs.push(d); acc += d; });
+    S = { ok: pk.ok, hasText: !!text, k, s, dec, items, starts, durs, n: items.length, body: acc, T: SETUP + acc + T_HOLD, sectorFor: -2 };
+
+    for (let i = 0; i < MAXA; i++) {
+      const it = items[i];
+      inCells[i].g.style.display = outCells[i].g.style.display = it ? '' : 'none';
+      if (it) { inCells[i].t.textContent = visible(it.ch); outCells[i].t.textContent = visible(it.out); outCells[i].g.classList.toggle('dim', !it.letter); }
+    }
+    $('#anote').textContent = all.length > MAXA && pk.ok ? `The animation shows the first ${MAXA} characters. The result on the left covers everything.` : '';
+  }
+
+  /* ============================================================
+     Rendering: a pure function of time
+     ============================================================ */
+  let lastCenter = '';
+  function setCenter(a, b, c) {
+    const key = a + '|' + b + '|' + c;
+    if (key === lastCenter) return; lastCenter = key;
+    cTop.textContent = a; cMain.textContent = b; cSub.textContent = c;
+  }
+  function clearHi() {
+    outerDisc.forEach(d => d.setAttribute('opacity', 0)); innerDisc.forEach(d => d.setAttribute('opacity', 0));
+    outerTxt.forEach(x => x.classList.remove('on')); innerTxt.forEach(x => x.classList.remove('on'));
+    sector.setAttribute('opacity', 0);
+  }
+  let hiP = -1, hiQ = -1;
+
+  function render() {
+    if (!S) return;
+    const sign = S.dec ? '−' : '+';
+    const shiftLbl = `Shift ${sign}${S.dec ? S.k : S.s}`;
+    const e = ease(clamp(t / SETUP));
+    const rotDeg = S.dec ? S.k * STEP * e : -S.s * STEP * e;   // decrypt turns the other way (same final position, shorter path)
+    inner.setAttribute('transform', `rotate(${rotDeg} ${CX} ${CY})`);
+
+    // which character is active
+    let cur = -1, lp = 0;
+    const tt = t - SETUP;
+    if (tt >= S.body) cur = S.n; else if (tt >= 0) {
+      for (let i = 0; i < S.n; i++) if (tt < S.starts[i] + S.durs[i]) { cur = i; lp = (tt - S.starts[i]) / S.durs[i]; break; }
+    }
+
+    // strips scroll
+    let sp = 0;
+    if (S.n) {
+      if (cur < 0) sp = 0;
+      else if (cur >= S.n) sp = S.n - 1;
+      else sp = (cur === 0 ? 0 : cur - 1) + (cur === 0 ? 0 : ease(clamp(lp / .3)));
+    }
+    for (let i = 0; i < S.n; i++) {
+      const x = SX + (i - sp) * CELL;
+      inCells[i].g.setAttribute('transform', `translate(${x} 0)`);
+      outCells[i].g.setAttribute('transform', `translate(${x} 0)`);
+      const it = S.items[i];
+      const revealAt = it.letter ? .6 : .45;
+      const shown = i < cur || cur >= S.n || (i === cur && lp >= revealAt);
+      outCells[i].g.style.opacity = shown ? 1 : 0;
+      outCells[i].g.classList.toggle('res', shown);
+      inCells[i].g.classList.toggle('act', i === cur);
+      outCells[i].g.classList.toggle('act', i === cur && shown);
+    }
+
+    // wheel highlight + centre text
+    let p = -1, q = -1;
+    if (cur >= 0 && cur < S.n && S.items[cur].letter) {
+      p = S.items[cur].p; q = (p + S.s) % 26;
+    }
+    if (p !== hiP || q !== hiQ) {
+      clearHi(); hiP = p; hiQ = q;
+      if (p >= 0) {
+        outerDisc[p].setAttribute('opacity', 1); outerTxt[p].classList.add('on');
+        innerDisc[q].setAttribute('opacity', 1); innerTxt[q].classList.add('on');
+        const th = p * STEP, h = STEP / 2;
+        const pt = (a, r) => { const u = a * Math.PI / 180; return [CX + r * Math.sin(u), CY - r * Math.cos(u)].map(v => v.toFixed(2)); };
+        const [x0, y0] = pt(th - h, R_OUT), [x1, y1] = pt(th + h, R_OUT), [x2, y2] = pt(th + h, R_IN), [x3, y3] = pt(th - h, R_IN);
+        sector.setAttribute('d', `M${x0} ${y0}A${R_OUT} ${R_OUT} 0 0 1 ${x1} ${y1}L${x2} ${y2}A${R_IN} ${R_IN} 0 0 0 ${x3} ${y3}Z`);
+      }
+    }
+    if (p >= 0) sector.setAttribute('opacity', .2 * clamp(lp / .25));
+
+    if (!S.ok) setCenter('', '?', 'Fix the key to start');
+    else if (!S.hasText) setCenter(shiftLbl, '—', 'Type some text to begin');
+    else if (cur < 0) setCenter(shiftLbl, '↻', 'Turning the inner ring');
+    else if (cur >= S.n) setCenter('Done', '✓', `${S.n} ${S.n === 1 ? 'character' : 'characters'} processed`);
+    else {
+      const it = S.items[cur];
+      if (it.letter) {
+        const q2 = (it.p + S.s) % 26;
+        const f = S.dec ? `(${it.p} − ${S.k}) mod 26 = ${q2}` : `(${it.p} + ${S.k}) mod 26 = ${q2}`;
+        setCenter(shiftLbl, lp >= .6 ? `${it.ch}→${it.out}` : it.ch, f);
+      } else {
+        setCenter(shiftLbl, visible(it.ch), 'Not a letter, so it stays');
+      }
+    }
+
+    // transport UI
+    $('#scrub').value = Math.round(1000 * clamp(t / S.T));
+    const f = v => { v = Math.max(0, Math.round(v)); return Math.floor(v / 60) + ':' + String(v % 60).padStart(2, '0'); };
+    $('#time').textContent = `${f(t)} / ${f(S.T)}`;
+    $('#play').textContent = playing ? 'Pause' : (t >= S.T ? 'Replay' : 'Play');
+  }
+
+  function loop(ts) {
+    if (playing && S) {
+      const dt = lastTs ? Math.min(.1, (ts - lastTs) / 1000) : 0;
+      t += dt * speed;
+      if (t >= S.T) { t = S.T; playing = false; }
+      render();
+    }
+    lastTs = ts;
+    requestAnimationFrame(loop);
+  }
+
+  function restart(autoplay = true) {
+    t = 0; hiP = hiQ = -1; clearHi(); lastCenter = '';
+    playing = autoplay && !reduce;
+    if (!playing && reduce) t = S.T;      // reduced motion: show the finished frame
+    render();
+  }
+
+  /* ============================================================
+     Controls
+     ============================================================ */
+  let timer = 0;
+  function changed() { plan(); restart(true); }
+  $('#text').addEventListener('input', () => { plan(); clearTimeout(timer); timer = setTimeout(() => restart(true), 250); });
+  $('#key').addEventListener('input', () => { plan(); clearTimeout(timer); timer = setTimeout(() => restart(true), 250); });
+
+  function bump(d) {
+    const pk = parseKey($('#key').value);
+    const cur = pk.ok ? pk.raw : 0n;
+    $('#key').value = String(cur + BigInt(d));
+    changed();
+  }
+  $('#kMinus').addEventListener('click', () => bump(-1));
+  $('#kPlus').addEventListener('click', () => bump(1));
+
+  function setMode(m) {
+    mode = m;
+    $('#mEnc').setAttribute('aria-pressed', m === 'enc'); $('#mDec').setAttribute('aria-pressed', m === 'dec');
+    changed();
+  }
+  $('#mEnc').addEventListener('click', () => setMode('enc'));
+  $('#mDec').addEventListener('click', () => setMode('dec'));
+
+  $('#play').addEventListener('click', () => {
+    if (!S) return;
+    if (playing) { playing = false; }
+    else { if (t >= S.T) { restart(true); return; } playing = true; lastTs = 0; }
+    render();
+  });
+  $('#replay').addEventListener('click', () => { restart(true); playing = true; lastTs = 0; });
+  document.querySelectorAll('#tool-caesar .speed button').forEach(b => b.addEventListener('click', () => {
+    speed = parseFloat(b.dataset.s);
+    document.querySelectorAll('#tool-caesar .speed button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  }));
+  $('#scrub').addEventListener('input', e => { playing = false; t = S.T * (e.target.value / 1000); render(); });
+
+  $('#copy').addEventListener('click', async () => {
+    const r = $('#result'); if (r.classList.contains('empty')) return;
+    const btn = $('#copy'); let ok = false;
+    try { await navigator.clipboard.writeText(r.textContent); ok = true; } catch (e) {
+      try { const range = document.createRange(); range.selectNodeContents(r); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(range); ok = document.execCommand && document.execCommand('copy'); } catch (e2) {}
+    }
+    btn.textContent = ok ? 'Copied' : 'Select and copy';
+    setTimeout(() => btn.textContent = 'Copy', 1400);
+  });
+
+  window.addEventListener('algochange', e => { if (e.detail === 'caesar') { plan(); restart(true); } else { playing = false; } });
+  plan(); restart(true);
+  requestAnimationFrame(loop);
+})();
+</script>
+<script>
+(() => {
+  const root = document.querySelector('#tool-vigenere');
+  const $ = s => root.querySelector(s);
+  const NS = 'http://www.w3.org/2000/svg';
+  const el = (tag, attrs, parent) => {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs || {}) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  };
+  const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+  const ease = p => p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+
+  /* ============================================================
+     Cipher logic (shared by the instant result and the animation)
+     ============================================================ */
+  // Only the letters A-Z / a-z of the key count. Everything else is ignored (and reported).
+  function parseKey(raw) {
+    let key = '', ignored = 0;
+    for (const ch of String(raw)) {
+      if (/^[A-Za-z]$/.test(ch)) key += ch.toUpperCase();
+      else if (!/^\s$/.test(ch)) ignored++;
+    }
+    const hadSpace = /\s/.test(String(raw).trim());
+    return { key, ignored: ignored + (hadSpace ? 1 : 0), raw: String(raw) };
+  }
+
+  // sign = +1 encrypt, -1 decrypt. Returns the new character and the indices involved.
+  function shiftChar(ch, kIdx, sign) {
+    if (ch.length === 1) {
+      const c = ch.charCodeAt(0);
+      let base = -1;
+      if (c >= 65 && c <= 90) base = 65; else if (c >= 97 && c <= 122) base = 97;
+      if (base >= 0) {
+        const i = c - base, o = ((i + sign * kIdx) % 26 + 26) % 26;
+        return { out: String.fromCharCode(o + base), i, o, letter: true };
+      }
+    }
+    return { out: ch, i: -1, o: -1, letter: false };
+  }
+
+  /* ============================================================
+     Static drawing: the Vigenere square + three strips
+     ============================================================ */
+  const stage = $('#vStage');
+  const C = 15, GX = 90, GY = 38;                     // cell size, grid origin
+  const gx = c => GX + c * C, gy = r => GY + r * C;
+
+  const defs = el('defs', {}, stage);
+  const glow = el('filter', { id: 'vglow', x: '-80%', y: '-80%', width: '260%', height: '260%' }, defs);
+  el('feGaussianBlur', { stdDeviation: 5 }, glow);
+  const clip = el('clipPath', { id: 'vwin' }, defs);
+  el('rect', { x: 64, y: 462, width: 444, height: 140 }, clip);
+
+  // frame
+  el('rect', { x: GX - 20, y: GY - 20, width: 26 * C + 20, height: 26 * C + 20, rx: 3, fill: '#2b2d36', stroke: '#565868', 'stroke-width': 1 }, stage);
+  el('line', { x1: GX, y1: GY - 20, x2: GX, y2: GY + 26 * C, stroke: '#565868', 'stroke-width': 1 }, stage);
+  el('line', { x1: GX - 20, y1: GY, x2: GX + 26 * C, y2: GY, stroke: '#565868', 'stroke-width': 1 }, stage);
+  const capTop = el('text', { x: GX + 13 * C, y: GY - 28, 'text-anchor': 'middle', class: 'vcap' }, stage); capTop.textContent = 'TEXT LETTER';
+  const capLeft = el('text', { transform: `translate(${GX - 34} ${GY + 13 * C}) rotate(-90)`, 'text-anchor': 'middle', class: 'vcap' }, stage); capLeft.textContent = 'KEY LETTER';
+
+  // bands (under the letters)
+  const rowBand = el('rect', { x: GX - 20, y: GY, width: 26 * C + 20, height: C, fill: '#e3a054', opacity: 0 }, stage);
+  const colBand = el('rect', { x: GX, y: GY - 20, width: C, height: 26 * C + 20, fill: '#e3a054', opacity: 0 }, stage);
+  const hitGlow = el('rect', { x: 0, y: 0, width: C + 6, height: C + 6, rx: 4, fill: '#e3a054', opacity: 0, filter: 'url(#vglow)' }, stage);
+  const hitBox = el('rect', { x: 0, y: 0, width: C, height: C, rx: 2, fill: '#e3a054', opacity: 0 }, stage);
+
+  // letters
+  const topH = [], leftH = [], cells = [];
+  for (let c = 0; c < 26; c++) {
+    const t = el('text', { x: gx(c) + C / 2, y: GY - 8, 'text-anchor': 'middle', class: 'vh' }, stage); t.textContent = ABC[c]; topH.push(t);
+  }
+  for (let r = 0; r < 26; r++) {
+    const t = el('text', { x: GX - 10, y: gy(r) + C / 2 + .5, 'text-anchor': 'middle', 'dominant-baseline': 'central', class: 'vh' }, stage); t.textContent = ABC[r]; leftH.push(t);
+    const row = [];
+    for (let c = 0; c < 26; c++) {
+      const u = el('text', { x: gx(c) + C / 2, y: gy(r) + C / 2 + .5, 'text-anchor': 'middle', 'dominant-baseline': 'central', class: 'vg' }, stage);
+      u.textContent = ABC[(r + c) % 26]; row.push(u);
+    }
+    cells.push(row);
+  }
+
+  // formula line
+  const fm = el('text', { x: 276, y: 448, 'text-anchor': 'middle', class: 'vfm' }, stage);
+  const fmA = el('tspan', {}, fm), fmB = el('tspan', { class: 'b' }, fm);
+
+  // strips
+  const MAXA = 24, CELL = 44, WL = 64, WR = 508, SX = 286;
+  const YT = 476, YK = 516, YR = 556, CH = 34;
+  el('text', { x: 10, y: YT + 22, class: 'lab' }, stage).textContent = 'TEXT';
+  el('text', { x: 10, y: YK + 22, class: 'lab' }, stage).textContent = 'KEY';
+  el('text', { x: 10, y: YR + 22, class: 'lab' }, stage).textContent = 'RESULT';
+  el('path', { d: `M${SX} ${YT - 4}l-6 -8h12z`, fill: '#e3a054' }, stage);
+  const strips = el('g', { 'clip-path': 'url(#vwin)' }, stage);
+  function mkCell(y) {
+    const g = el('g', { class: 'cell' }, strips);
+    el('rect', { x: -20, y, width: 40, height: CH, rx: 3 }, g);
+    const t = el('text', { x: 0, y: y + 23, 'text-anchor': 'middle' }, g);
+    return { g, t };
+  }
+  const tCells = [], kCells = [], rCells = [];
+  for (let i = 0; i < MAXA; i++) { tCells.push(mkCell(YT)); kCells.push(mkCell(YK)); rCells.push(mkCell(YR)); }
+  const fly = el('text', { x: 0, y: 0, class: 'vfly', opacity: 0 }, stage);
+
+  /* ============================================================
+     State
+     ============================================================ */
+  const SETUP = 2.0, T_LET = 1.7, T_OTH = .45, T_HOLD = 1.6;
+  let S = null, mode = 'enc';
+  let t = 0, playing = true, speed = 1, lastTs = 0;
+  const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const visible = ch => ch === ' ' ? '␣' : ch === '\n' ? '↵' : ch === '\t' ? '⇥' : ch;
+
+  function plan() {
+    const text = $('#vText').value;
+    const pk = parseKey($('#vKey').value);
+    const dec = mode === 'dec', sign = dec ? -1 : 1;
+    const msg = $('#vKeymsg'), res = $('#vResult'), stat = $('#vStat');
+    msg.classList.remove('err');
+    const kl = pk.key.length;
+    const keyOk = kl > 0;
+
+    if (!keyOk) {
+      msg.textContent = pk.raw.trim() === '' ? 'Enter a key made of letters, for example LEMON.' : 'The key needs at least one letter (A–Z). Digits, spaces and symbols are ignored.';
+      msg.classList.add('err');
+    } else {
+      let line = `Using the key ${pk.key}${kl > 1 ? ', repeated along the text' : ''}.`;
+      if (pk.ignored) line += ' Spaces, digits and symbols in the key are ignored.';
+      if (/^A+$/.test(pk.key)) line = 'A key made only of the letter A leaves the text unchanged.';
+      else if (kl === 1) line = `A one-letter key (${pk.key}) works exactly like a Caesar cipher with shift ${ABC.indexOf(pk.key)}.` + (pk.ignored ? ' Other characters in the key are ignored.' : '');
+      msg.textContent = line;
+    }
+
+    const all = Array.from(text);
+    let out = '', letters = 0, ki = 0;
+    const items = [];
+    if (keyOk) for (const ch of all) {
+      const kIdx = ABC.indexOf(pk.key[ki % kl]);
+      const r = shiftChar(ch, kIdx, sign);
+      out += r.out;
+      if (r.letter) { letters++; items.push({ ch, ...r, kIdx, kCh: pk.key[ki % kl] }); ki++; }
+      else items.push({ ch, ...r, kIdx: -1, kCh: '' });
+    }
+    if (!text) { res.textContent = 'Your result appears here.'; res.classList.add('empty'); stat.textContent = ''; }
+    else if (!keyOk) { res.textContent = 'Fix the key to see the result.'; res.classList.add('empty'); stat.textContent = ''; }
+    else {
+      res.textContent = out; res.classList.remove('empty');
+      const others = all.length - letters;
+      stat.textContent = `${letters} ${letters === 1 ? 'letter' : 'letters'} shifted · ${others} other ${others === 1 ? 'character' : 'characters'} left as they are`;
+    }
+
+    // animation plan: first MAXA characters
+    const anim = items.slice(0, MAXA);
+    const starts = [], durs = []; let acc = 0, lastLetter = -1;
+    anim.forEach((it, i) => {
+      starts.push(acc); const d = it.letter ? T_LET : T_OTH; durs.push(d); acc += d;
+      it.prev = lastLetter;                       // previous letter item (for the gliding crosshair)
+      if (it.letter) {
+        lastLetter = i;
+        // plain index and key row, whichever direction we go
+        it.row = it.kIdx; it.col = dec ? it.o : it.i;
+      }
+    });
+    S = { keyOk, hasText: !!text, dec, items: anim, starts, durs, n: anim.length, body: acc, T: SETUP + acc + T_HOLD };
+
+    for (let i = 0; i < MAXA; i++) {
+      const it = anim[i], d = it ? '' : 'none';
+      tCells[i].g.style.display = kCells[i].g.style.display = rCells[i].g.style.display = d;
+      if (it) {
+        tCells[i].t.textContent = visible(it.ch);
+        kCells[i].t.textContent = it.letter ? it.kCh : '·';
+        rCells[i].t.textContent = visible(it.out);
+        kCells[i].g.classList.toggle('dim', !it.letter);
+        rCells[i].g.classList.toggle('dim', !it.letter);
+      }
+    }
+    $('#vNote').textContent = all.length > MAXA && keyOk ? `The animation shows the first ${MAXA} characters. The result on the left covers everything.` : '';
+  }
+
+  /* ============================================================
+     Rendering: a pure function of time
+     ============================================================ */
+  let gridFull = false, hl = '';
+  function setFormula(a, b) { if (fmA.textContent !== a) fmA.textContent = a; if (fmB.textContent !== b) fmB.textContent = b; }
+
+  function updateGrid(tt) {
+    if (tt >= SETUP) { if (gridFull) return; gridFull = true; }
+    else gridFull = false;
+    const w = ease(clamp(tt / SETUP)) * (52 + 10);
+    for (let r = 0; r < 26; r++) {
+      for (let c = 0; c < 26; c++) cells[r][c].setAttribute('opacity', clamp((w - (r + c)) / 10).toFixed(2));
+    }
+    for (let i = 0; i < 26; i++) {
+      const o = clamp((w - i) / 8).toFixed(2);
+      topH[i].setAttribute('opacity', o); leftH[i].setAttribute('opacity', o);
+    }
+  }
+
+  function highlight(row, col, on) {
+    const key = on ? row + ',' + col : '';
+    if (key === hl) return; hl = key;
+    for (let i = 0; i < 26; i++) { topH[i].classList.remove('on'); leftH[i].classList.remove('on'); }
+    for (let r = 0; r < 26; r++) for (let c = 0; c < 26; c++) cells[r][c].setAttribute('class', 'vg');
+    if (!on) return;
+    topH[col].classList.add('on'); leftH[row].classList.add('on');
+    for (let c = 0; c < 26; c++) cells[row][c].setAttribute('class', 'vg r');
+    for (let r = 0; r < 26; r++) cells[r][col].setAttribute('class', 'vg c');
+    cells[row][col].setAttribute('class', 'vg hot');
+  }
+
+  function render() {
+    if (!S) return;
+    updateGrid(t);
+
+    let cur = -1, lp = 0;
+    const tt = t - SETUP;
+    if (tt >= S.body) cur = S.n; else if (tt >= 0) {
+      for (let i = 0; i < S.n; i++) if (tt < S.starts[i] + S.durs[i]) { cur = i; lp = (tt - S.starts[i]) / S.durs[i]; break; }
+    }
+
+    // strips
+    let sp = 0;
+    if (S.n) {
+      if (cur < 0) sp = 0;
+      else if (cur >= S.n) sp = S.n - 1;
+      else sp = (cur === 0 ? 0 : cur - 1) + (cur === 0 ? 0 : ease(clamp(lp / .3)));
+    }
+    for (let i = 0; i < S.n; i++) {
+      const x = SX + (i - sp) * CELL, it = S.items[i];
+      const tr = `translate(${x} 0)`;
+      tCells[i].g.setAttribute('transform', tr); kCells[i].g.setAttribute('transform', tr); rCells[i].g.setAttribute('transform', tr);
+      const revealAt = it.letter ? .7 : .45;
+      const shown = i < cur || cur >= S.n || (i === cur && lp >= revealAt);
+      rCells[i].g.style.opacity = shown ? 1 : 0;
+      rCells[i].g.classList.toggle('res', shown);
+      tCells[i].g.classList.toggle('act', i === cur);
+      kCells[i].g.classList.toggle('act', i === cur && it.letter);
+      rCells[i].g.classList.toggle('act', i === cur && shown);
+      if (i === cur && it.letter && lp >= revealAt) {          // a small pop when the result letter lands
+        const q = clamp((lp - revealAt) / .14), k = 1 + .28 * Math.sin(Math.PI * q), cy = YR + CH / 2;
+        rCells[i].g.setAttribute('transform', `translate(${x} ${cy}) scale(${k.toFixed(3)}) translate(0 ${-cy})`);
+      }
+    }
+
+    // crosshair: glides from the previous letter's cell to the current one
+    let row = 13, col = 13, bandOp = 0, hitOp = 0, lit = false;
+    let flyX = 0, flyY = 0, flyOp = 0, flyS = 1, flyCh = '';
+    const lastLetterItem = (() => { let k = -1; const lim = cur < 0 ? -1 : Math.min(cur, S.n - 1); for (let i = 0; i <= lim; i++) if (S.items[i].letter) k = i; return k; })();
+    if (cur >= 0 && lastLetterItem >= 0) {
+      const it = S.items[cur >= S.n ? lastLetterItem : cur];
+      if (cur < S.n && it.letter) {
+        const prev = it.prev >= 0 ? S.items[it.prev] : null;
+        const e = ease(clamp(lp / .42));
+        row = prev ? lerp(prev.row, it.row, e) : it.row;
+        col = prev ? lerp(prev.col, it.col, e) : it.col;
+        bandOp = prev ? 1 : e;
+        lit = lp >= .46;
+        hitOp = clamp((lp - .46) / .12);
+        highlight(it.row, it.col, lit);
+        // the result letter travels from the square down to the RESULT strip
+        if (lp >= .5 && lp < .74) {
+          const q = ease(clamp((lp - .5) / .22));
+          const sx = gx(it.col) + C / 2, sy = S.dec ? GY - 8 : gy(it.row) + C / 2;
+          const ex = SX + (cur - sp) * CELL, ey = YR + CH / 2 + 1;
+          flyX = lerp(sx, ex, q); flyY = lerp(sy, ey, q) - Math.sin(Math.PI * q) * 18;
+          flyOp = lp < .68 ? 1 : 1 - (lp - .68) / .06; flyS = 1 + .55 * Math.sin(Math.PI * q); flyCh = it.out;
+        }
+        if (lit) {
+          const out = S.dec ? it.ch : it.out;                 // the cell shows the cipher letter
+          const A = S.dec ? `${it.ch} (${it.i}) − ${it.kCh} (${it.kIdx})` : `${it.ch} (${it.i}) + ${it.kCh} (${it.kIdx})`;
+          const B = lp >= .62 ? ` = ${it.o} → ${it.out}` : '';
+          setFormula(A, B);
+        } else {
+          const A = S.dec ? `${it.ch} (${it.i}) − ${it.kCh} (${it.kIdx})` : `${it.ch} (${it.i}) + ${it.kCh} (${it.kIdx})`;
+          setFormula(A, '');
+        }
+      } else {
+        // non-letter, or finished: the crosshair rests on the last letter
+        const it = S.items[lastLetterItem];
+        row = it.row; col = it.col; bandOp = .28; highlight(0, 0, false);
+        if (cur < S.n) setFormula(`“${visible(S.items[cur].ch)}” is not a letter`, ' → it stays, the key waits');
+        else setFormula('Done', ' ✓');
+      }
+    } else {
+      highlight(0, 0, false);
+      if (!S.keyOk) setFormula('Fix the key to start', '');
+      else if (!S.hasText) setFormula('Type some text to begin', '');
+      else if (cur < 0) setFormula(t < SETUP * .98 ? 'Building the Vigenère square' : 'Reading the first letters', '');
+      else if (cur < S.n) setFormula(`“${visible(S.items[cur].ch)}” is not a letter`, ' → it stays, the key waits');
+      else setFormula('Done', ' ✓');
+    }
+    if (flyOp > 0) {
+      if (fly.textContent !== flyCh) fly.textContent = flyCh;
+      fly.setAttribute('transform', `translate(${flyX.toFixed(1)} ${flyY.toFixed(1)}) scale(${flyS.toFixed(3)})`);
+    }
+    fly.setAttribute('opacity', Math.max(0, flyOp).toFixed(2));
+    rowBand.setAttribute('y', gy(row)); rowBand.setAttribute('opacity', (.17 * bandOp).toFixed(3));
+    colBand.setAttribute('x', gx(col)); colBand.setAttribute('opacity', (.17 * bandOp).toFixed(3));
+    const hr = lit ? Math.round(row) : Math.round(row), hc = Math.round(col);
+    hitBox.setAttribute('x', gx(hc)); hitBox.setAttribute('y', gy(hr)); hitBox.setAttribute('opacity', hitOp.toFixed(2));
+    hitGlow.setAttribute('x', gx(hc) - 3); hitGlow.setAttribute('y', gy(hr) - 3); hitGlow.setAttribute('opacity', (hitOp * .85).toFixed(2));
+
+    // transport UI
+    $('#vScrub').value = Math.round(1000 * clamp(t / S.T));
+    const f = v => { v = Math.max(0, Math.round(v)); return Math.floor(v / 60) + ':' + String(v % 60).padStart(2, '0'); };
+    $('#vTime').textContent = `${f(t)} / ${f(S.T)}`;
+    $('#vPlay').textContent = playing ? 'Pause' : 'Play';
+  }
+
+  function loop(ts) {
+    if (playing && S && !root.hidden) {
+      const dt = lastTs ? Math.min(.1, (ts - lastTs) / 1000) : 0;
+      t += dt * speed;
+      if (t >= S.T) { t = S.T; playing = false; }
+      render();
+    }
+    lastTs = ts;
+    requestAnimationFrame(loop);
+  }
+
+  function restart(autoplay = true) {
+    t = 0; hl = '~'; gridFull = false;
+    playing = autoplay && !reduce;
+    if (!playing && reduce) t = S.T;
+    render();
+  }
+
+  /* ============================================================
+     Controls
+     ============================================================ */
+  let timer = 0;
+  const later = () => { clearTimeout(timer); timer = setTimeout(() => restart(true), 250); };
+  $('#vText').addEventListener('input', () => { plan(); later(); });
+  $('#vKey').addEventListener('input', () => { plan(); later(); });
+  function setMode(m) {
+    mode = m;
+    $('#vEnc').setAttribute('aria-pressed', m === 'enc'); $('#vDec').setAttribute('aria-pressed', m === 'dec');
+    plan(); restart(true);
+  }
+  $('#vEnc').addEventListener('click', () => setMode('enc'));
+  $('#vDec').addEventListener('click', () => setMode('dec'));
+  $('#vPlay').addEventListener('click', () => {
+    if (!S) return;
+    if (playing) playing = false;
+    else { if (t >= S.T) { restart(true); return; } playing = true; lastTs = 0; }
+    render();
+  });
+  $('#vReplay').addEventListener('click', () => { restart(true); playing = true; lastTs = 0; });
+  root.querySelectorAll('.speed button').forEach(b => b.addEventListener('click', () => {
+    speed = parseFloat(b.dataset.s);
+    root.querySelectorAll('.speed button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  }));
+  $('#vScrub').addEventListener('input', e => { playing = false; t = S.T * (e.target.value / 1000); render(); });
+  $('#vCopy').addEventListener('click', async () => {
+    const r = $('#vResult'); if (r.classList.contains('empty')) return;
+    const btn = $('#vCopy'); let ok = false;
+    try { await navigator.clipboard.writeText(r.textContent); ok = true; } catch (e) {
+      try { const range = document.createRange(); range.selectNodeContents(r); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(range); ok = document.execCommand && document.execCommand('copy'); } catch (e2) {}
+    }
+    btn.textContent = ok ? 'Copied' : 'Select and copy';
+    setTimeout(() => btn.textContent = 'Copy', 1400);
+  });
+  window.addEventListener('algochange', e => {
+    if (e.detail === 'vigenere') { plan(); restart(true); } else { playing = false; }
+  });
+
+  plan(); restart(false); playing = false;
+  requestAnimationFrame(loop);
+})();
+
+/* ---------- switching between algorithms (one tool at a time) ---------- */
+(() => {
+  const ids = ['caesar', 'vigenere', 'playfair', 'hill', 'des', 'aes', 'rsa'];
+  function show(id) {
+    if (!ids.includes(id)) id = 'caesar';
+    ids.forEach(i => { document.getElementById('tool-' + i).hidden = i !== id; });
+    const T={caesar:['Caesar Cipher','Classic cipher'],vigenere:['Vigen\u00e8re Cipher','Classic cipher'],playfair:['Playfair Cipher','Classic cipher'],hill:['Hill Cipher','Classic cipher'],des:['DES','Modern cipher'],aes:['AES','Modern cipher'],rsa:['RSA','Modern cipher']};
+    document.getElementById('ptitle').textContent=T[id][0];document.getElementById('psub').textContent=T[id][1];
+    window.dispatchEvent(new CustomEvent('algochange', { detail: id }));
+  }
+  window.addEventListener('hashchange', () => show(location.hash.slice(1)));
+  show(window.START || location.hash.slice(1));
+})();
+</script>
+<script>
+(() => {
+  const root = document.querySelector('#tool-playfair');
+  const $ = s => root.querySelector(s);
+  const NS = 'http://www.w3.org/2000/svg';
+  const stage = $('#pStage');
+  const ALPHA = 'ABCDEFGHIKLMNOPQRSTUVWXYZ';
+  const INTRO = 1.6, D = 3.6, OUT = 1.6;
+  let mode = 'enc', S = null, t = 0, playing = true, speed = 1, lastTs = 0, timer = 0;
+
+  const clean = s => s.toUpperCase().replace(/J/g, 'I').replace(/[^A-Z]/g, '');
+  function square(key) {
+    const seen = new Set(), g = [];
+    for (const c of clean(key) + ALPHA) if (!seen.has(c)) { seen.add(c); g.push(c); }
+    return g;
+  }
+  function pairsEnc(s) {
+    const out = []; let i = 0;
+    while (i < s.length) {
+      const a = s[i], b = s[i + 1], f = a === 'X' ? 'Q' : 'X';
+      if (b === undefined || a === b) { out.push([a, f]); i++; } else { out.push([a, b]); i += 2; }
+    }
+    return out;
+  }
+  function pairsDec(s) { const out = []; for (let i = 0; i + 1 < s.length; i += 2) out.push([s[i], s[i + 1]]); return out; }
+
+  function plan() {
+    const keyRaw = $('#pKey').value, text = clean($('#pText').value);
+    const g = square(keyRaw), pos = {};
+    g.forEach((c, i) => pos[c] = [Math.floor(i / 5), i % 5]);
+    const prs = mode === 'enc' ? pairsEnc(text) : pairsDec(text);
+    const d = mode === 'enc' ? 1 : 4;
+    const steps = prs.map(([a, b]) => {
+      const [r1, c1] = pos[a], [r2, c2] = pos[b];
+      let rule, x, y;
+      if (r1 === r2) { rule = 'row'; x = [r1, (c1 + d) % 5]; y = [r2, (c2 + d) % 5]; }
+      else if (c1 === c2) { rule = 'col'; x = [(r1 + d) % 5, c1]; y = [(r2 + d) % 5, c2]; }
+      else { rule = 'rect'; x = [r1, c2]; y = [r2, c1]; }
+      return { a, b, pa: [r1, c1], pb: [r2, c2], rule, x, y, oa: g[x[0] * 5 + x[1]], ob: g[y[0] * 5 + y[1]] };
+    });
+    const res = steps.map(s => s.oa + s.ob).join(' ');
+    S = { g, steps, res, T: INTRO + steps.length * D + OUT };
+
+    const kl = clean(keyRaw);
+    const km = $('#pKeymsg');
+    km.className = 'hint';
+    km.textContent = kl ? 'Square built from: ' + [...new Set(kl)].join(' ') + ' then the rest of the alphabet.' : 'No keyword yet, so the square is just the alphabet (J counts as I).';
+
+    const r = $('#pResult');
+    if (!steps.length) { r.classList.add('empty'); r.textContent = 'The result appears here.'; }
+    else { r.classList.remove('empty'); r.textContent = res; }
+    let st = '';
+    if (mode === 'enc' && steps.length) st = 'Prepared pairs: ' + steps.map(s => s.a + s.b).join(' ');
+    if (mode === 'dec' && text.length % 2) st = 'Encrypted text needs an even number of letters, so the last letter is ignored.';
+    if (mode === 'dec' && steps.length && !(text.length % 2)) st = 'Padding letters (X or Q) are left in place.';
+    $('#pStat').textContent = st;
+    $('#pNote').textContent = steps.length ? '' : 'Type some text to see the steps.';
+  }
+
+  const el = (tag, attrs, parent, txt) => {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs || {}) e.setAttribute(k, attrs[k]);
+    if (txt !== undefined) e.textContent = txt;
+    if (parent) parent.appendChild(e);
+    return e;
+  };
+  const fmt = s => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+
+  function render() {
+    if (!S) return;
+    stage.innerHTML = '';
+    const CS = 62, X0 = (552 - CS * 5) / 2, Y0 = 70, n = S.steps.length;
+    el('text', { x: 276, y: 40, 'text-anchor': 'middle', class: 'ct' }, stage, 'KEYWORD SQUARE');
+    let i = -1, p = 0, done = false;
+    if (t >= INTRO && n) {
+      const u = (t - INTRO) / D; i = Math.floor(u); p = u - i;
+      if (i >= n) { done = true; i = n - 1; p = 1; }
+    }
+    const st = i >= 0 ? S.steps[i] : null;
+    const same = (a, r, c) => a[0] === r && a[1] === c;
+    // dashed rule outline
+    if (st && p > 0.28) {
+      let x1, y1, w, h;
+      if (st.rule === 'row') { x1 = X0; y1 = Y0 + st.pa[0] * CS; w = CS * 5; h = CS; }
+      else if (st.rule === 'col') { x1 = X0 + st.pa[1] * CS; y1 = Y0; w = CS; h = CS * 5; }
+      else { x1 = X0 + Math.min(st.pa[1], st.pb[1]) * CS; y1 = Y0 + Math.min(st.pa[0], st.pb[0]) * CS; w = (Math.abs(st.pa[1] - st.pb[1]) + 1) * CS; h = (Math.abs(st.pa[0] - st.pb[0]) + 1) * CS; }
+      el('rect', { x: x1 - 2, y: y1 - 2, width: w + 4, height: h + 4, fill: 'none', stroke: '#e3a054', 'stroke-width': 1.6, 'stroke-dasharray': '6 5' }, stage);
+    }
+    for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++) {
+      let cls = 'cell';
+      if (st && (same(st.pa, r, c) || same(st.pb, r, c))) cls += ' act';
+      if (st && p > 0.55 && (same(st.x, r, c) || same(st.y, r, c))) cls += ' out';
+      const gE = el('g', { class: cls }, stage);
+      el('rect', { x: X0 + c * CS + 3, y: Y0 + r * CS + 3, width: CS - 6, height: CS - 6, rx: 3 }, gE);
+      el('text', { x: X0 + c * CS + CS / 2, y: Y0 + r * CS + CS / 2 + 1, 'text-anchor': 'middle', 'dominant-baseline': 'central' }, gE, S.g[r * 5 + c]);
+    }
+    const yb = Y0 + CS * 5 + 52;
+    if (!n) {
+      el('text', { x: 276, y: yb, 'text-anchor': 'middle', class: 'cs' }, stage, 'Waiting for text');
+    } else if (!st) {
+      el('text', { x: 276, y: yb, 'text-anchor': 'middle', class: 'cm' }, stage, 'Square ready');
+      el('text', { x: 276, y: yb + 30, 'text-anchor': 'middle', class: 'cs' }, stage, 'Keyword letters first, then the rest of the alphabet.');
+    } else {
+      const big = st.a + st.b + (p > 0.55 ? '  →  ' + st.oa + st.ob : '');
+      el('text', { x: 276, y: yb, 'text-anchor': 'middle', class: 'cm' }, stage, big);
+      const dir = mode === 'enc';
+      const rt = st.rule === 'row' ? (dir ? 'Same row: take the letter to the right' : 'Same row: take the letter to the left')
+        : st.rule === 'col' ? (dir ? 'Same column: take the letter below' : 'Same column: take the letter above')
+        : 'Rectangle: swap to the other two corners';
+      el('text', { x: 276, y: yb + 28, 'text-anchor': 'middle', class: 'cs' }, stage, p > 0.28 ? rt : 'Find both letters in the square');
+      const upto = done ? n : (p > 0.55 ? i + 1 : i);
+      const parts = S.steps.slice(0, upto).map(s => s.oa + s.ob);
+      const shown = (parts.length > 9 ? '… ' : '') + parts.slice(-9).join(' ');
+      el('text', { x: 276, y: yb + 58, 'text-anchor': 'middle', class: 'cs' }, stage, 'Pair ' + (i + 1) + ' of ' + n + (shown ? '   |   ' + shown : ''));
+    }
+    $('#pScrub').value = Math.round(t / S.T * 1000);
+    $('#pTime').textContent = fmt(t) + ' / ' + fmt(S.T);
+    $('#pPlay').textContent = playing ? 'Pause' : (t >= S.T ? 'Replay' : 'Play');
+  }
+
+  function loop(ts) {
+    if (playing && S && !root.hidden) {
+      if (lastTs) t += (ts - lastTs) / 1000 * speed;
+      lastTs = ts;
+      if (t >= S.T) { t = S.T; playing = false; }
+      render();
+    } else lastTs = 0;
+    requestAnimationFrame(loop);
+  }
+  const restart = () => { t = 0; playing = true; lastTs = 0; render(); };
+  const changed = () => { plan(); restart(); };
+
+  const later = () => { plan(); clearTimeout(timer); timer = setTimeout(restart, 250); };
+  $('#pText').addEventListener('input', later);
+  $('#pKey').addEventListener('input', later);
+  function setMode(m) {
+    mode = m;
+    $('#pEnc').setAttribute('aria-pressed', m === 'enc'); $('#pDec').setAttribute('aria-pressed', m === 'dec');
+    changed();
+  }
+  $('#pEnc').addEventListener('click', () => setMode('enc'));
+  $('#pDec').addEventListener('click', () => setMode('dec'));
+  $('#pPlay').addEventListener('click', () => {
+    if (!S) return;
+    if (playing) playing = false; else { if (t >= S.T) { restart(); return; } playing = true; lastTs = 0; }
+    render();
+  });
+  $('#pReplay').addEventListener('click', restart);
+  root.querySelectorAll('.speed button').forEach(b => b.addEventListener('click', () => {
+    speed = parseFloat(b.dataset.s);
+    root.querySelectorAll('.speed button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  }));
+  $('#pScrub').addEventListener('input', e => { playing = false; t = S.T * (e.target.value / 1000); render(); });
+  $('#pCopy').addEventListener('click', async () => {
+    const r = $('#pResult'); if (r.classList.contains('empty')) return;
+    const btn = $('#pCopy'); let ok = false;
+    try { await navigator.clipboard.writeText(r.textContent); ok = true; } catch (e) {
+      try { const range = document.createRange(); range.selectNodeContents(r); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(range); ok = document.execCommand && document.execCommand('copy'); } catch (e2) {}
+    }
+    btn.textContent = ok ? 'Copied' : 'Select and copy';
+    setTimeout(() => btn.textContent = 'Copy', 1400);
+  });
+  window.addEventListener('algochange', e => { if (e.detail === 'playfair') changed(); else playing = false; });
+  plan(); restart();
+  requestAnimationFrame(loop);
+})();
+</script>
+<script>
+(() => {
+  const root = document.querySelector('#tool-des');
+  const $ = s => root.querySelector(s);
+  const NS = 'http://www.w3.org/2000/svg';
+  const stage = $('#dStage');
+  let cur = stage;
+
+  /* ---------- DES tables ---------- */
+  const IP = [58,50,42,34,26,18,10,2,60,52,44,36,28,20,12,4,62,54,46,38,30,22,14,6,64,56,48,40,32,24,16,8,57,49,41,33,25,17,9,1,59,51,43,35,27,19,11,3,61,53,45,37,29,21,13,5,63,55,47,39,31,23,15,7];
+  const FP = [40,8,48,16,56,24,64,32,39,7,47,15,55,23,63,31,38,6,46,14,54,22,62,30,37,5,45,13,53,21,61,29,36,4,44,12,52,20,60,28,35,3,43,11,51,19,59,27,34,2,42,10,50,18,58,26,33,1,41,9,49,17,57,25];
+  const E = [32,1,2,3,4,5,4,5,6,7,8,9,8,9,10,11,12,13,12,13,14,15,16,17,16,17,18,19,20,21,20,21,22,23,24,25,24,25,26,27,28,29,28,29,30,31,32,1];
+  const P = [16,7,20,21,29,12,28,17,1,15,23,26,5,18,31,10,2,8,24,14,32,27,3,9,19,13,30,6,22,11,4,25];
+  const PC1 = [57,49,41,33,25,17,9,1,58,50,42,34,26,18,10,2,59,51,43,35,27,19,11,3,60,52,44,36,63,55,47,39,31,23,15,7,62,54,46,38,30,22,14,6,61,53,45,37,29,21,13,5,28,20,12,4];
+  const PC2 = [14,17,11,24,1,5,3,28,15,6,21,10,23,19,12,4,26,8,16,7,27,20,13,2,41,52,31,37,47,55,30,40,51,45,33,48,44,49,39,56,34,53,46,42,50,36,29,32];
+  const SH = [1,1,2,2,2,2,2,2,1,2,2,2,2,2,2,1];
+  const SB = [
+    [14,4,13,1,2,15,11,8,3,10,6,12,5,9,0,7,0,15,7,4,14,2,13,1,10,6,12,11,9,5,3,8,4,1,14,8,13,6,2,11,15,12,9,7,3,10,5,0,15,12,8,2,4,9,1,7,5,11,3,14,10,0,6,13],
+    [15,1,8,14,6,11,3,4,9,7,2,13,12,0,5,10,3,13,4,7,15,2,8,14,12,0,1,10,6,9,11,5,0,14,7,11,10,4,13,1,5,8,12,6,9,3,2,15,13,8,10,1,3,15,4,2,11,6,7,12,0,5,14,9],
+    [10,0,9,14,6,3,15,5,1,13,12,7,11,4,2,8,13,7,0,9,3,4,6,10,2,8,5,14,12,11,15,1,13,6,4,9,8,15,3,0,11,1,2,12,5,10,14,7,1,10,13,0,6,9,8,7,4,15,14,3,11,5,2,12],
+    [7,13,14,3,0,6,9,10,1,2,8,5,11,12,4,15,13,8,11,5,6,15,0,3,4,7,2,12,1,10,14,9,10,6,9,0,12,11,7,13,15,1,3,14,5,2,8,4,3,15,0,6,10,1,13,8,9,4,5,11,12,7,2,14],
+    [2,12,4,1,7,10,11,6,8,5,3,15,13,0,14,9,14,11,2,12,4,7,13,1,5,0,15,10,3,9,8,6,4,2,1,11,10,13,7,8,15,9,12,5,6,3,0,14,11,8,12,7,1,14,2,13,6,15,0,9,10,4,5,3],
+    [12,1,10,15,9,2,6,8,0,13,3,4,14,7,5,11,10,15,4,2,7,12,9,5,6,1,13,14,0,11,3,8,9,14,15,5,2,8,12,3,7,0,4,10,1,13,11,6,4,3,2,12,9,5,15,10,11,14,1,7,6,0,8,13],
+    [4,11,2,14,15,0,8,13,3,12,9,7,5,10,6,1,13,0,11,7,4,9,1,10,14,3,5,12,2,15,8,6,1,4,11,13,12,3,7,14,10,15,6,8,0,5,9,2,6,11,13,8,1,4,10,7,9,5,0,15,14,2,3,12],
+    [13,2,8,4,6,15,11,1,10,9,3,14,5,0,12,7,1,15,13,8,10,3,7,4,12,5,6,11,0,14,9,2,7,11,4,1,9,12,14,2,0,6,10,13,15,3,5,8,2,1,14,7,4,10,8,13,15,12,9,0,3,5,6,11]
+  ];
+
+  /* ---------- helpers ---------- */
+  const perm = (b, t) => t.map(i => b[i - 1]);
+  const xor = (a, b) => a.map((v, i) => v ^ b[i]);
+  const fromHex = h => { const o = []; for (const ch of h) { const v = parseInt(ch, 16); for (let k = 3; k >= 0; k--) o.push((v >> k) & 1); } return o; };
+  const toHex = b => { let s = ''; for (let i = 0; i < b.length; i += 4) s += (b[i] * 8 + b[i + 1] * 4 + b[i + 2] * 2 + b[i + 3]).toString(16); return s.toUpperCase(); };
+  const group4 = h => h.replace(/(.{4})(?=.)/g, '$1 ');
+  const rot = (a, n) => a.slice(n).concat(a.slice(0, n));
+
+  function subkeys(key) {
+    const k = perm(key, PC1);
+    let C = k.slice(0, 28), D = k.slice(28);
+    const C0 = C, D0 = D; let C1 = null, D1 = null;
+    const ks = SH.map((s, i) => { C = rot(C, s); D = rot(D, s); if (i === 0) { C1 = C; D1 = D; } return perm(C.concat(D), PC2); });
+    return { ks, kd: { key, pc1: k, C0, D0, C1, D1, K1: ks[0] } };
+  }
+  function fx(R, K) {
+    const ER = perm(R, E), X = xor(ER, K), out = [], sd = [];
+    for (let g = 0; g < 8; g++) {
+      const s = X.slice(g * 6, g * 6 + 6), row = s[0] * 2 + s[5], col = s[1] * 8 + s[2] * 4 + s[3] * 2 + s[4];
+      const v = SB[g][row * 16 + col], ob = [(v >> 3) & 1, (v >> 2) & 1, (v >> 1) & 1, v & 1];
+      sd.push({ s, row, col, v, ob }); out.push(...ob);
+    }
+    return { ER, X, sd, sOut: out, f: perm(out, P) };
+  }
+  function des(blockBits, keyBits, decrypt) {
+    const sk = subkeys(keyBits);
+    let ks = sk.ks; if (decrypt) ks = ks.slice().reverse();
+    const ip = perm(blockBits, IP);
+    let L = ip.slice(0, 32), R = ip.slice(32);
+    const rounds = [], L0 = L, R0 = R;
+    ks.forEach((K, i) => {
+      const d = fx(R, K), nL = R, nR = xor(L, d.f);
+      rounds.push(Object.assign({ L, R, K, nL, nR, n: decrypt ? 16 - i : i + 1 }, d));
+      L = nL; R = nR;
+    });
+    const pre = R.concat(L);
+    return { out: perm(pre, FP), pre, rounds, L0, R0, inBits: blockBits, ipBits: ip, kd: sk.kd };
+  }
+
+  /* ---------- state ---------- */
+  const FR = [3, 6, 6, 12, 6, 7].map(x => x / 40), RT = ['start', 'expand', 'xor', 'sbox', 'p', 'final'];
+  let mode = 'enc', fmt = 'hex', S = null, t = 0, playing = true, speed = 1, lastTs = 0, timer = 0, lastCap = '';
+
+  const enc = new TextEncoder();
+  function readBlock(str, kind, hexOnly) {
+    // returns {ok, bits, msg}
+    if (hexOnly || fmt === 'hex') {
+      const h = str.replace(/[\s_]/g, '');
+      if (!h.length) return { ok: false, msg: 'Type 16 hex digits (0-9, A-F).' };
+      if (!/^[0-9a-fA-F]+$/.test(h)) return { ok: false, msg: 'Only 0-9 and A-F are allowed.', err: true };
+      if (h.length !== 16) return { ok: false, msg: 'You typed ' + h.length + ' of 16 hex digits.', err: h.length > 16 };
+      return { ok: true, bits: fromHex(h), hex: h.toUpperCase() };
+    }
+    const bytes = enc.encode(str);
+    if (!bytes.length) return { ok: false, msg: 'Type up to 8 characters.' };
+    if (bytes.length > 8) return { ok: false, msg: 'Too long: DES takes one block of 8 bytes (' + bytes.length + ' typed).', err: true };
+    const full = new Uint8Array(8); full.set(bytes);
+    const hex = [...full].map(b => b.toString(16).padStart(2, '0')).join('').toUpperCase();
+    return { ok: true, bits: fromHex(hex), hex, padded: 8 - bytes.length };
+  }
+
+  function plan() {
+    const txtHex = mode === 'dec';
+    const a = readBlock($('#dText').value, 'text', txtHex);
+    const k = readBlock($('#dKey').value, 'key', false);
+    const tm = $('#dTextmsg'), km = $('#dKeymsg');
+    tm.className = 'hint' + (!a.ok && a.err ? ' err' : ''); km.className = 'hint' + (!k.ok && k.err ? ' err' : '');
+    tm.textContent = a.ok ? (a.padded ? 'Padded with ' + a.padded + ' zero byte(s) to fill the 8-byte block.' : '') : a.msg;
+    km.textContent = k.ok ? 'Key bytes: ' + group4(k.hex) + '. Every 8th bit is a parity bit and is ignored.' : k.msg;
+    const r = $('#dResult'); r.classList.remove('empty');
+    if (!a.ok || !k.ok) { S = null; r.classList.add('empty'); r.textContent = 'The result appears here.'; $('#dStat').textContent = ''; $('#dNote').textContent = 'Enter a valid block and key to see the steps.'; stage.innerHTML = ''; $('#dTime').textContent = '0:00 / 0:00'; return; }
+    S = des(a.bits, k.bits, mode === 'dec');
+    S.inHex = a.hex; S.outHex = toHex(S.out); buildStages();
+    r.textContent = group4(S.outHex);
+    let st = mode === 'enc' ? '64-bit block in, 64-bit block out.' : 'Same 16 rounds, with the subkeys used in reverse order.';
+    if (mode === 'dec' && fmt === 'txt') {
+      const bytes = S.outHex.match(/../g).map(h => parseInt(h, 16));
+      const txt = bytes.every(b => b === 0 || (b >= 32 && b < 127)) ? String.fromCharCode(...bytes.filter(b => b)) : '';
+      if (txt) st = 'As text: ' + txt;
+    }
+    $('#dStat').textContent = st;
+    lastCap = '';
+  }
+
+  /* ---------- drawing ---------- */
+  const ORG = '#e3a054', CRM = '#f6f1e8', BLU = '#8fb8de', GRN = '#9fd6a8';
+  const el = (tag, attrs, parent, txt) => {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs || {}) e.setAttribute(k, attrs[k]);
+    if (txt !== undefined) e.textContent = txt;
+    if (parent) parent.appendChild(e);
+    return e;
+  };
+  const fmtT = s => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  const b4 = v => v.toString(2).padStart(4, '0');
+
+  // draws a row of bit cells, returns the centre x of every bit
+  function row(o) {
+    const n = o.bits.length, cw = o.cw, gap = o.gap || 0, grp = o.group || n, h = o.h || 16;
+    const groups = Math.ceil(n / grp), w = n * cw + (groups - 1) * gap, x0 = (552 - w) / 2;
+    const g = el('g', { opacity: o.op === undefined ? 1 : o.op }, cur);
+    if (o.label) el('text', { x: x0, y: o.y - 8, class: 'lab2' }, g, o.label);
+    const xs = [];
+    o.bits.forEach((b, i) => {
+      const x = x0 + i * cw + Math.floor(i / grp) * gap; xs.push(x + cw / 2);
+      let fill;
+      if (o.reveal !== undefined && i >= o.reveal) fill = 'rgba(255,255,255,.04)';
+      else if (o.dim && o.dim(i)) fill = b ? '#6d7080' : 'rgba(255,255,255,.05)';
+      else fill = b ? ((o.hl && o.hl(i)) || o.color) : 'rgba(255,255,255,.1)';
+      el('rect', { x: x + .8, y: o.y, width: cw - 1.6, height: h, rx: 2, fill }, g);
+    });
+    return { xs, y: o.y, h, x0, w, cw, gap, grp };
+  }
+  const ln = (x1, y1, x2, y2, op) => el('line', { x1, y1, x2, y2, stroke: '#f6f1e8', 'stroke-width': 1, opacity: op }, cur);
+
+  /* ---------- stages ---------- */
+  function buildStages() {
+    const st = []; let c = 0;
+    const add = (type, dur, extra) => { st.push(Object.assign({ type, start: c, end: c + dur }, extra)); c += dur; };
+    add('ip', 7); add('key', 9);
+    for (let r = 0; r < 16; r++) {
+      const scale = r === 0 ? 40 : 5;
+      FR.forEach((fr, k) => add(RT[k], fr * scale, { round: r }));
+    }
+    add('fp', 8);
+    S.stages = st; S.T = c;
+  }
+  function stageAt(tt) {
+    const st = S.stages;
+    for (let i = 0; i < st.length; i++) if (tt < st[i].end) return [st[i], clamp((tt - st[i].start) / (st[i].end - st[i].start), 0, 1), i];
+    return [st[st.length - 1], 1, st.length - 1];
+  }
+
+  const MONO = "'Special Elite','Courier New',monospace", FAINT = 'rgba(255,255,255,.09)';
+  function mat(o) {
+    const cols = o.cols, g = el('g', { opacity: o.op === undefined ? 1 : o.op }, cur), pos = [];
+    if (o.label) el('text', { x: o.x, y: o.y - 8, class: 'lab2' }, g, o.label);
+    o.bits.forEach((b, i) => {
+      const c = i % cols, r = Math.floor(i / cols), px = o.x + c * o.cw, py = o.y + r * o.ch;
+      pos.push([px + o.cw / 2, py + o.ch / 2]);
+      if (c === 0 && o.rl) el('text', { x: o.x - 6, y: py + o.ch / 2 + 1, 'text-anchor': 'end', 'dominant-baseline': 'central', fill: '#8d8f9b', 'font-size': 13, 'font-family': 'Open Sans,sans-serif' }, g, o.rl(r));
+      const hide = o.reveal !== undefined && i >= o.reveal, hl = !hide && o.hl && o.hl(i), dim = o.dim && o.dim(i);
+      el('rect', { x: px + 1, y: py + 1, width: o.cw - 2, height: o.ch - 2, rx: 3, fill: hl || (dim ? 'rgba(255,255,255,.03)' : FAINT) }, g);
+      if (!hide) el('text', { x: px + o.cw / 2, y: py + o.ch / 2 + 1, 'text-anchor': 'middle', 'dominant-baseline': 'central', fill: hl ? '#1a1209' : dim ? '#6d7080' : '#f6f1e8', 'font-size': o.font || 15, 'font-family': MONO }, g, String(b));
+    });
+    return { pos };
+  }
+  // one line of binary digits grouped in fours (or `grp`), centred
+  function bline(o) {
+    const grp = o.grp || 4, g = el('g', { opacity: o.op === undefined ? 1 : o.op }, cur);
+    el('text', { x: 276, y: o.y - 9, 'text-anchor': 'middle', class: 'lab2' }, g, o.label);
+    const t2 = el('text', { x: 276, y: o.y + 14, 'text-anchor': 'middle', fill: o.color, 'font-size': o.font || 19, 'font-family': MONO }, g);
+    const n = Math.ceil(o.bits.length / grp), show = o.reveal === undefined ? n : o.reveal;
+    for (let k = 0; k < Math.min(n, show); k++) {
+      const s = o.bits.slice(k * grp, k * grp + grp).join('');
+      const ts = el('tspan', k ? { dx: 9 } : {}, t2, s);
+      if (o.gh && o.gh(k)) ts.setAttribute('fill', o.gh(k));
+    }
+  }
+  const sym = (y, t2) => el('text', { x: 276, y, 'text-anchor': 'middle', fill: '#aeb0bb', 'font-size': 22, 'font-family': 'Open Sans,sans-serif', 'font-weight': 700 }, cur, t2);
+  const cut = (arr, n) => { const o = []; for (let i = 0; i < arr.length; i += n) o.push(arr.slice(i, i + n).join('')); return o; };
+
+  function caption(st, p) {
+    const rd = st.round !== undefined ? S.rounds[st.round] : null, n = rd ? rd.n : 0, rn = st.round !== undefined ? st.round + 1 : 0;
+    const T = (a, b) => '<b>' + a + '</b>' + b, C = x => '<code>' + x + '</code>';
+    const walk = (lo, hi, cnt) => Math.min(cnt - 1, Math.floor(clamp((p - lo) / (hi - lo), 0, 1) * (cnt - 1)));
+    switch (st.type) {
+      case 'ip': {
+        if (p < .88) { const k = walk(.1, .85, 64); return T('Start &middot; Initial permutation (IP)', 'A fixed table reorders the 64 bits. Table entry ' + (k + 1) + ' is ' + IP[k] + ', so <b style="display:inline;color:#fff;text-transform:none;font-size:inherit">output bit ' + (k + 1) + ' = input bit ' + IP[k] + ' = ' + S.inBits[IP[k] - 1] + '</b>. The orange cells show where each bit comes from and where it goes.'); }
+        return T('Start &middot; Split in two', 'The shuffled block is cut in the middle. The first 32 bits are ' + C('L0') + ' = ' + C(toHex(S.L0)) + ' and the last 32 bits are ' + C('R0') + ' = ' + C(toHex(S.R0)) + '.');
+      }
+      case 'key': {
+        const kd = S.kd;
+        if (p < .3) return T('Making the subkeys &middot; PC1', 'The key has 64 bits, but every 8th bit (positions 8, 16, 24 ... 64, in grey) is only a parity check and is thrown away. The other 56 bits are reordered by the table PC1.');
+        if (p < .5) return T('Making the subkeys &middot; Two halves', 'The 56 bits are cut into ' + C('C0') + ' (first 28) and ' + C('D0') + ' (last 28).');
+        if (p < .75) return T('Making the subkeys &middot; Rotate', 'For round 1 both halves are rotated left by 1 place: the first bit moves to the end. Rounds 1, 2, 9 and 16 rotate by 1, all other rounds by 2.');
+        return T('Making the subkeys &middot; PC2', 'C1 and D1 are joined into 56 bits and PC2 picks 48 of them in a fixed order. That is subkey ' + C('K1') + ' = ' + C(toHex(kd.K1)) + '.' + (mode === 'dec' ? ' Decryption uses the subkeys backwards, so round 1 uses K16.' : ' The other 15 subkeys are made the same way.'));
+      }
+      case 'start': return T('Round ' + rn + ' of 16', 'Both halves are 32 bits. ' + C('L') + ' = ' + C(toHex(rd.L)) + ' and ' + C('R') + ' = ' + C(toHex(rd.R)) + '. R will go through the function f, and the result is mixed into L.');
+      case 'expand': {
+        const k = Math.min(7, Math.floor(p * 8)), src = E.slice(k * 6, k * 6 + 6);
+        return T('Round ' + rn + ' &middot; Expansion (E)', 'The subkey has 48 bits, so R (32 bits) is stretched to 48. R is read as 8 groups of 4 bits, and the table E builds a 6-bit group from each one by also copying the neighbours. Group ' + (k + 1) + ' uses R bits ' + C(src.join(', ')) + ' = ' + C(rd.ER.slice(k * 6, k * 6 + 6).join('')) + '. The orange bits are the copies.');
+      }
+      case 'xor': {
+        const k = Math.min(7, Math.floor(p * 8)), a = rd.ER.slice(k * 6, k * 6 + 6).join(''), b = rd.K.slice(k * 6, k * 6 + 6).join(''), c = rd.X.slice(k * 6, k * 6 + 6).join('');
+        return T('Round ' + rn + ' &middot; XOR with subkey K' + n, 'Each bit is compared with the same bit of the subkey: different gives 1, same gives 0. Group ' + (k + 1) + ': ' + C(a) + ' XOR ' + C(b) + ' = ' + C(c) + '.');
+      }
+      case 'sbox': {
+        const k = Math.min(7, Math.floor(p * 8)), d = rd.sd[k];
+        return T('Round ' + rn + ' &middot; S-box ' + (k + 1) + ' of 8', 'Group ' + (k + 1) + ' is ' + C(d.s.join('')) + '. The outer bits ' + C(d.s[0] + d.s[5]) + ' = ' + d.row + ' choose the row. The middle bits ' + C(d.s.slice(1, 5).join('')) + ' = ' + d.col + ' choose the column. In table S' + (k + 1) + ' that cell holds ' + C(d.v) + ' = ' + C(b4(d.v)) + ', which is the 4-bit output.');
+      }
+      case 'p': {
+        const k = walk(.08, .9, 32);
+        return T('Round ' + rn + ' &middot; Permutation (P)', 'The 32 bits are mixed again by the table P so one S-box output spreads to different boxes next round. Entry ' + (k + 1) + ' of P is ' + P[k] + ', so <b style="display:inline;color:#fff;text-transform:none;font-size:inherit">output bit ' + (k + 1) + ' = input bit ' + P[k] + ' = ' + rd.sOut[P[k] - 1] + '</b>. The result is ' + C('f(R,K)') + ' = ' + C(toHex(rd.f)) + '.');
+      }
+      case 'final': return T('Round ' + rn + ' &middot; New L and R', C('L') + ' XOR ' + C('f') + ' = ' + C(toHex(rd.L)) + ' XOR ' + C(toHex(rd.f)) + ' = ' + C(toHex(rd.nR)) + ', which becomes the new R. The new L is the old R, ' + C(toHex(rd.nL)) + '.' + (st.round < 15 ? ' Next round starts with these two.' : ' That was round 16.'));
+      default: {
+        if (p < .88) { const k = walk(.1, .85, 64); return T('End &middot; Final permutation (FP)', 'After round 16 the halves are swapped (R16 then L16) and the table FP, the reverse of IP, reorders them. Table entry ' + (k + 1) + ' is ' + FP[k] + ', so <b style="display:inline;color:#fff;text-transform:none;font-size:inherit">output bit ' + (k + 1) + ' = input bit ' + FP[k] + ' = ' + S.pre[FP[k] - 1] + '</b>.'); }
+        return T('Result', 'The 64 output bits in hex are ' + C(group4(S.outHex)) + (mode === 'enc' ? '. This is the ciphertext.' : '. This is the original plaintext.'));
+      }
+    }
+  }
+
+  function drawStage(st, p) {
+    const rd = st.round !== undefined ? S.rounds[st.round] : null;
+    const fade = (lo, w) => clamp((p - lo) / (w || .08), 0, 1);
+    const wk = (lo, hi, cnt) => Math.min(cnt - 1, Math.floor(clamp((p - lo) / (hi - lo), 0, 1) * (cnt - 1)));
+    switch (st.type) {
+      case 'ip': case 'fp': {
+        const isIP = st.type === 'ip', T = isIP ? IP : FP, src = isIP ? S.inBits : S.pre, dst = isIP ? S.ipBits : S.out;
+        const k = wk(.1, .85, 64), walking = p < .88, vis = walking ? (p < .1 ? 0 : k + 1) : 64;
+        mat({ bits: src, cols: 8, x: 18, y: 56, cw: 28, ch: 22, font: 15, label: isIP ? 'INPUT (bits 1-64)' : 'R16 + L16 (bits 1-64)', hl: i => walking && p >= .1 && i === T[k] - 1 ? ORG : 0 });
+        sym(150, '→');
+        mat({ bits: dst, cols: 8, x: 310, y: 56, cw: 28, ch: 22, font: 15, label: isIP ? 'AFTER IP' : 'AFTER FP', reveal: vis, hl: i => walking && p >= .1 && i === k ? ORG : 0 });
+        if (isIP) {
+          const o = fade(.88);
+          bline({ bits: S.L0, y: 280, label: 'L0 = ' + toHex(S.L0) + '  (first 32 bits)', color: ORG, op: o });
+          bline({ bits: S.R0, y: 340, label: 'R0 = ' + toHex(S.R0) + '  (last 32 bits)', color: CRM, op: o });
+        } else {
+          el('text', { x: 276, y: 300, 'text-anchor': 'middle', class: 'cm', opacity: fade(.88) }, cur, group4(S.outHex));
+          el('text', { x: 276, y: 330, 'text-anchor': 'middle', class: 'lab2', opacity: fade(.88) }, cur, mode === 'enc' ? 'CIPHERTEXT (hex)' : 'PLAINTEXT (hex)');
+        }
+        break;
+      }
+      case 'key': {
+        const kd = S.kd;
+        mat({ bits: kd.key, cols: 8, x: 18, y: 40, cw: 28, ch: 18, font: 14, label: 'KEY (grey = parity)', dim: i => i % 8 === 7 });
+        sym(120, '→');
+        mat({ bits: kd.pc1, cols: 7, x: 330, y: 40, cw: 28, ch: 18, font: 14, label: 'AFTER PC1 (56 bits)', reveal: p < .08 ? 0 : 56 });
+        const o2 = fade(.3), o3 = fade(.5), o4 = fade(.75);
+        bline({ bits: kd.C0, y: 222, label: 'C0 (first 28 bits)', color: ORG, font: 18, op: o2 });
+        bline({ bits: kd.D0, y: 258, label: 'D0 (last 28 bits)', color: CRM, font: 18, op: o2 });
+        bline({ bits: kd.C1, y: 306, label: 'C1 = C0 rotated left by 1', color: ORG, font: 18, op: o3 });
+        bline({ bits: kd.D1, y: 342, label: 'D1 = D0 rotated left by 1', color: CRM, font: 18, op: o3 });
+        bline({ bits: kd.K1, y: 382, label: 'PC2 PICKS 48 BITS: K1 = ' + toHex(kd.K1), color: BLU, font: 16, grp: 6, op: o4 });
+        break;
+      }
+      case 'start':
+        bline({ bits: rd.L, y: 110, label: 'L = ' + toHex(rd.L) + ' (hex)', color: ORG, font: 20 });
+        bline({ bits: rd.R, y: 200, label: 'R = ' + toHex(rd.R) + ' (hex)', color: CRM, font: 20 });
+        break;
+      case 'expand': {
+        const k = Math.min(7, Math.floor(p * 8)), cnt = {}; E.forEach(x => cnt[x] = (cnt[x] || 0) + 1);
+        const a = mat({ bits: rd.R, cols: 4, x: 90, y: 50, cw: 30, ch: 25, font: 16, label: 'R (32 bits)', rl: r => r + 1, hl: i => Math.floor(i / 4) === k ? CRM : 0 });
+        sym(150, '→ E →');
+        const reveal = Math.min(48, (k + 1) * 6);
+        mat({ bits: rd.ER, cols: 6, x: 330, y: 50, cw: 30, ch: 25, font: 16, label: 'E(R) (48 bits)', reveal, hl: i => (i % 6 === 0 || i % 6 === 5) ? ORG : (Math.floor(i / 6) === k ? CRM : 0) });
+        break;
+      }
+      case 'xor': {
+        const k = Math.min(7, Math.floor(p * 8)), m = (bits, x, label, col, extra) => mat(Object.assign({ bits, cols: 6, x, y: 56, cw: 25, ch: 24, font: 15, label, hl: i => Math.floor(i / 6) === k ? col : 0 }, extra || {}));
+        m(rd.ER, 16, 'E(R)', CRM);
+        el('text', { x: 183, y: 158, 'text-anchor': 'middle', fill: '#aeb0bb', 'font-size': 24, 'font-family': 'Open Sans,sans-serif', 'font-weight': 700 }, cur, '⊕');
+        m(rd.K, 200, 'K' + rd.n, BLU);
+        el('text', { x: 367, y: 158, 'text-anchor': 'middle', fill: '#aeb0bb', 'font-size': 22, 'font-family': 'Open Sans,sans-serif', 'font-weight': 700 }, cur, '=');
+        m(rd.X, 384, 'XOR', GRN, { reveal: Math.min(48, (k + 1) * 6) });
+        break;
+      }
+      case 'sbox': {
+        const k = Math.min(7, Math.floor(p * 8)), d = rd.sd[k], done = (k + 1) * 4;
+        mat({ bits: rd.X, cols: 6, x: 70, y: 46, cw: 25, ch: 23, font: 14, label: '48 bits', rl: r => r + 1, hl: i => Math.floor(i / 6) === k ? ORG : 0 });
+        for (let g = 0; g < 8; g++) {
+          const on = g === k;
+          el('rect', { x: 250, y: 46 + g * 23 + 2, width: 46, height: 19, rx: 4, fill: on ? ORG : 'rgba(255,255,255,.08)' }, cur);
+          el('text', { x: 273, y: 46 + g * 23 + 12, 'text-anchor': 'middle', 'dominant-baseline': 'central', fill: on ? '#1a1209' : '#e8e9f0', 'font-size': 14, 'font-family': 'Open Sans,sans-serif', 'font-weight': 700 }, cur, 'S' + (g + 1));
+        }
+        mat({ bits: rd.sOut, cols: 4, x: 366, y: 46, cw: 25, ch: 23, font: 14, label: '32 bits', reveal: done, hl: i => Math.floor(i / 4) === k ? ORG : 0 });
+        // the table row that was used
+        const vals = SB[k].slice(d.row * 16, d.row * 16 + 16);
+        el('text', { x: 28, y: 268, class: 'lab2' }, cur, 'S' + (k + 1) + ' TABLE, ROW ' + d.row + ' (columns 0 to 15)');
+        mat({ bits: vals, cols: 16, x: 28, y: 276, cw: 31, ch: 26, font: 13, hl: i => i === d.col ? ORG : 0 });
+        el('text', { x: 276, y: 345, 'text-anchor': 'middle', fill: '#e8e9f0', 'font-size': 22, 'font-family': MONO }, cur, d.s.join('') + '  →  row ' + d.row + ', col ' + d.col + '  →  ' + d.v + ' = ' + b4(d.v));
+        break;
+      }
+      case 'p': {
+        const k = wk(.08, .9, 32), walking = p < .93, vis = p < .08 ? 0 : walking ? k + 1 : 32;
+        mat({ bits: rd.sOut, cols: 8, x: 16, y: 50, cw: 26, ch: 24, font: 15, label: 'S-BOX OUTPUT (bits 1-32)', hl: i => walking && p >= .08 && i === P[k] - 1 ? ORG : 0 });
+        sym(100, '→');
+        mat({ bits: rd.f, cols: 8, x: 328, y: 50, cw: 26, ch: 24, font: 15, label: 'AFTER P = f(R,K)', reveal: vis, hl: i => walking && p >= .08 && i === k ? ORG : 0 });
+        mat({ bits: P, cols: 8, x: 140, y: 190, cw: 34, ch: 26, font: 14, label: 'THE P TABLE: output bit i takes input bit P[i]', hl: i => walking && p >= .08 && i === k ? ORG : 0 });
+        break;
+      }
+      case 'final': {
+        const o = fade(.15);
+        bline({ bits: rd.L, y: 52, label: 'L = ' + toHex(rd.L), color: ORG });
+        sym(94, '⊕');
+        bline({ bits: rd.f, y: 128, label: 'f(R,K) = ' + toHex(rd.f), color: GRN });
+        sym(170, '=');
+        bline({ bits: rd.nR, y: 204, label: 'NEW R = ' + toHex(rd.nR), color: CRM, reveal: Math.ceil(clamp((p - .15) / .5, 0, 1) * 8) });
+        bline({ bits: rd.nL, y: 300, label: 'NEW L = old R = ' + toHex(rd.nL), color: ORG, op: fade(.7) });
+        break;
+      }
+    }
+  }
+
+  function render() {
+    if (!S) return;
+    stage.innerHTML = ''; cur = stage;
+    const [st, p, idx] = stageAt(t);
+    // round progress dots
+    if (st.round !== undefined) for (let r = 0; r < 16; r++) el('circle', { cx: 276 + (r - 7.5) * 24, cy: 22, r: r === st.round ? 6 : 4.5, fill: r < st.round ? ORG : r === st.round ? CRM : 'rgba(255,255,255,.18)' }, cur);
+    if (st.round !== undefined) cur = el('g', { transform: 'translate(0,20)' }, stage);
+    drawStage(st, p);
+    const cap = caption(st, p);
+    if (cap !== lastCap) { lastCap = cap; $('#dNote').innerHTML = cap; }
+    $('#dScrub').value = Math.round(t / S.T * 1000);
+    $('#dTime').textContent = fmtT(t) + ' / ' + fmtT(S.T);
+    $('#dPlay').textContent = playing ? 'Pause' : (t >= S.T ? 'Replay' : 'Play');
+  }
+  function jump(dir) {
+    if (!S) return;
+    playing = false;
+    const idx = stageAt(t)[2], st = S.stages[idx];
+    if (dir > 0) t = idx + 1 < S.stages.length ? S.stages[idx + 1].start + 0.001 : S.T;
+    else t = (t - st.start > 0.6 || idx === 0) ? st.start + 0.001 : S.stages[idx - 1].start + 0.001;
+    render();
+  }
+
+  function loop(ts) {
+    if (playing && S && !root.hidden) {
+      if (lastTs) t += (ts - lastTs) / 1000 * speed;
+      lastTs = ts;
+      if (t >= S.T) { t = S.T; playing = false; }
+      render();
+    } else lastTs = 0;
+    requestAnimationFrame(loop);
+  }
+  const restart = () => { t = 0; playing = true; lastTs = 0; render(); };
+  const changed = () => { plan(); restart(); };
+  const later = () => { plan(); clearTimeout(timer); timer = setTimeout(restart, 300); };
+  $('#dText').addEventListener('input', later);
+  $('#dKey').addEventListener('input', later);
+
+  function labels() {
+    const hexOnly = mode === 'dec';
+    $('#dTextLbl').textContent = mode === 'enc' ? (fmt === 'hex' ? 'Plaintext (16 hex digits)' : 'Plaintext (up to 8 characters)') : 'Ciphertext (16 hex digits)';
+    $('#dKeyLbl').textContent = fmt === 'hex' ? 'Key (16 hex digits)' : 'Key (up to 8 characters)';
+    $('#dText').classList.toggle('keytext', fmt === 'hex' || hexOnly);
+  }
+  function setMode(m) {
+    const prev = S ? S.outHex : null;
+    mode = m;
+    $('#dEnc').setAttribute('aria-pressed', m === 'enc'); $('#dDec').setAttribute('aria-pressed', m === 'dec');
+    if (prev && fmt === 'hex') $('#dText').value = prev; else if (prev && m === 'dec') $('#dText').value = prev; else if (m === 'enc' && fmt === 'txt') $('#dText').value = 'Secret!!';
+    labels(); changed();
+  }
+  function setFmt(f) {
+    fmt = f;
+    $('#dHex').setAttribute('aria-pressed', f === 'hex'); $('#dTxt').setAttribute('aria-pressed', f === 'txt');
+    if (f === 'hex') { if (mode === 'enc') $('#dText').value = '0123456789ABCDEF'; $('#dKey').value = '133457799BBCDFF1'; }
+    else { if (mode === 'enc') $('#dText').value = 'Secret!!'; $('#dKey').value = 'KEY12345'; }
+    labels(); changed();
+  }
+  $('#dEnc').addEventListener('click', () => setMode('enc'));
+  $('#dDec').addEventListener('click', () => setMode('dec'));
+  $('#dHex').addEventListener('click', () => setFmt('hex'));
+  $('#dTxt').addEventListener('click', () => setFmt('txt'));
+  $('#dPlay').addEventListener('click', () => {
+    if (!S) return;
+    if (playing) playing = false; else { if (t >= S.T) { restart(); return; } playing = true; lastTs = 0; }
+    render();
+  });
+  $('#dReplay').addEventListener('click', () => { if (S) restart(); });
+  $('#dPrev').addEventListener('click', () => jump(-1));
+  $('#dNext').addEventListener('click', () => jump(1));
+  root.querySelectorAll('.speed button').forEach(b => b.addEventListener('click', () => {
+    speed = parseFloat(b.dataset.s);
+    root.querySelectorAll('.speed button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  }));
+  $('#dScrub').addEventListener('input', e => { if (!S) return; playing = false; t = S.T * (e.target.value / 1000); render(); });
+  $('#dCopy').addEventListener('click', async () => {
+    const r = $('#dResult'); if (r.classList.contains('empty')) return;
+    const btn = $('#dCopy'); let ok = false;
+    try { await navigator.clipboard.writeText(r.textContent); ok = true; } catch (e) {
+      try { const range = document.createRange(); range.selectNodeContents(r); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(range); ok = document.execCommand && document.execCommand('copy'); } catch (e2) {}
+    }
+    btn.textContent = ok ? 'Copied' : 'Select and copy';
+    setTimeout(() => btn.textContent = 'Copy', 1400);
+  });
+  window.addEventListener('algochange', e => { if (e.detail === 'des') changed(); else playing = false; });
+  window.__des = { des, fromHex, toHex };
+  plan(); restart();
+  requestAnimationFrame(loop);
+})();
+</script>
+<script>
+(() => {
+  const root = document.querySelector('#tool-aes');
+  const $ = s => root.querySelector(s);
+  const NS = 'http://www.w3.org/2000/svg';
+  const stage = $('#aStage');
+
+  /* ---------- AES maths ---------- */
+  const SBOX = new Array(256), INV = new Array(256);
+  (() => {
+    const rotl = (x, n) => ((x << n) | (x >> (8 - n))) & 255;
+    let p = 1, q = 1;
+    do {
+      p = (p ^ (p << 1) ^ (p & 0x80 ? 0x11b : 0)) & 255;
+      q = (q ^ (q << 1)) & 255; q = (q ^ (q << 2)) & 255; q = (q ^ (q << 4)) & 255; if (q & 0x80) q ^= 0x09;
+      SBOX[p] = (q ^ rotl(q, 1) ^ rotl(q, 2) ^ rotl(q, 3) ^ rotl(q, 4) ^ 0x63) & 255;
+    } while (p !== 1);
+    SBOX[0] = 0x63;
+    SBOX.forEach((v, i) => INV[v] = i);
+  })();
+  const xt = a => ((a << 1) ^ (a & 0x80 ? 0x11b : 0)) & 255;
+  const gmul = (a, b) => { let r = 0; while (b) { if (b & 1) r ^= a; a = xt(a); b >>= 1; } return r; };
+  const MF = [[2, 3, 1, 1], [1, 2, 3, 1], [1, 1, 2, 3], [3, 1, 1, 2]];
+  const MI = [[14, 11, 13, 9], [9, 14, 11, 13], [13, 9, 14, 11], [11, 13, 9, 14]];
+  const RCON = [1, 2, 4, 8, 16, 32, 64, 128, 0x1b, 0x36];
+  const hx = b => b.toString(16).padStart(2, '0').toUpperCase();
+  const xorA = (a, b) => a.map((v, i) => v ^ b[i]);
+  const group8 = h => h.replace(/(.{8})(?=.)/g, '$1 ');
+
+  // state and round keys are 16 bytes, column by column: index = col * 4 + row
+  function expandKey(key) {
+    const Nk = key.length / 4, Nr = Nk + 6, W = [];
+    for (let i = 0; i < Nk; i++) W.push(key.slice(4 * i, 4 * i + 4));
+    for (let i = Nk; i < 4 * (Nr + 1); i++) {
+      let t = W[i - 1].slice();
+      if (i % Nk === 0) { t = [t[1], t[2], t[3], t[0]].map(b => SBOX[b]); t[0] ^= RCON[i / Nk - 1]; }
+      else if (Nk > 6 && i % Nk === 4) t = t.map(b => SBOX[b]);
+      W.push(W[i - Nk].map((b, j) => b ^ t[j]));
+    }
+    const rks = [];
+    for (let r = 0; r <= Nr; r++) rks.push([].concat(W[4 * r], W[4 * r + 1], W[4 * r + 2], W[4 * r + 3]));
+    return rks;
+  }
+  const shiftRows = (s, inv) => s.map((_, i) => { const c = Math.floor(i / 4), r = i % 4; return s[((inv ? c - r + 4 : c + r) % 4) * 4 + r]; });
+  const mixCols = (s, inv) => {
+    const M = inv ? MI : MF, o = [];
+    for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) o.push(M[r].reduce((acc, m, j) => acc ^ gmul(s[c * 4 + j], m), 0));
+    return o;
+  };
+
+  function aes(block, key, dec) {
+    const rks = expandKey(key), Nr = rks.length - 1, ops = [];
+    let s = block.slice();
+    const push = (type, out, extra) => { ops.push(Object.assign({ type, inp: s, out }, extra)); s = out; };
+    if (!dec) {
+      push('ark', xorA(s, rks[0]), { round: 0, rk: rks[0] });
+      for (let r = 1; r <= Nr; r++) {
+        push('sub', s.map(b => SBOX[b]), { round: r });
+        push('shift', shiftRows(s, false), { round: r });
+        if (r < Nr) push('mix', mixCols(s, false), { round: r });
+        push('ark', xorA(s, rks[r]), { round: r, rk: rks[r] });
+      }
+    } else {
+      push('ark', xorA(s, rks[Nr]), { round: Nr, rk: rks[Nr] });
+      for (let r = Nr - 1; r >= 0; r--) {
+        push('shift', shiftRows(s, true), { round: r, inv: true });
+        push('sub', s.map(b => INV[b]), { round: r, inv: true });
+        push('ark', xorA(s, rks[r]), { round: r, rk: rks[r] });
+        if (r > 0) push('mix', mixCols(s, true), { round: r, inv: true });
+      }
+    }
+    return { out: s, ops, rks, Nr, key, inp: block, dec };
+  }
+
+  /* ---------- state ---------- */
+  let mode = 'enc', fmt = 'hex', size = 16, S = null, t = 0, playing = true, speed = 1, lastTs = 0, timer = 0, lastCap = '';
+  const enc = new TextEncoder();
+  const fromHex = h => h.match(/../g).map(x => parseInt(x, 16));
+  const toHexStr = b => b.map(hx).join('');
+  const DEF_KEY = n => toHexStr(Array.from({ length: n }, (_, i) => i));
+  const DEF_PT = '00112233445566778899AABBCCDDEEFF';
+
+  function readData(str, nBytes, hexOnly, kind) {
+    if (hexOnly || fmt === 'hex') {
+      const h = str.replace(/[\s_:-]/g, '');
+      if (!h.length) return { ok: false, msg: 'Type ' + nBytes * 2 + ' hex digits (0-9, A-F).' };
+      if (!/^[0-9a-fA-F]+$/.test(h)) return { ok: false, msg: 'Only 0-9 and A-F are allowed.', err: true };
+      if (h.length !== nBytes * 2) {
+        if (kind === 'key' && [32, 48, 64].includes(h.length)) return { ok: false, msg: 'That is a ' + h.length * 4 + '-bit key. Choose ' + h.length * 4 + ' under Key size, or type ' + nBytes * 2 + ' digits.', err: true };
+        return { ok: false, msg: 'You typed ' + h.length + ' of ' + nBytes * 2 + ' hex digits.', err: h.length > nBytes * 2 };
+      }
+      return { ok: true, bytes: fromHex(h.toUpperCase()), hex: h.toUpperCase() };
+    }
+    const b = enc.encode(str);
+    if (!b.length) return { ok: false, msg: 'Type up to ' + nBytes + ' characters.' };
+    if (b.length > nBytes) return { ok: false, msg: 'Too long: ' + nBytes + ' bytes fit (' + b.length + ' typed).', err: true };
+    const full = new Array(nBytes).fill(0); b.forEach((v, i) => full[i] = v);
+    return { ok: true, bytes: full, hex: toHexStr(full), padded: nBytes - b.length };
+  }
+
+  function plan() {
+    const a = readData($('#aText').value, 16, mode === 'dec', 'text');
+    const k = readData($('#aKey').value, size, false, 'key');
+    const tm = $('#aTextmsg'), km = $('#aKeymsg');
+    tm.className = 'hint' + (!a.ok && a.err ? ' err' : ''); km.className = 'hint' + (!k.ok && k.err ? ' err' : '');
+    tm.textContent = a.ok ? (a.padded ? 'Padded with ' + a.padded + ' zero byte(s) to fill the 16-byte block.' : '') : a.msg;
+    km.textContent = k.ok ? (k.padded ? 'Padded with ' + k.padded + ' zero byte(s) to reach ' + size * 8 + ' bits.' : size * 8 + '-bit key: ' + (size + 6) + ' rounds.') : k.msg;
+    const r = $('#aResult'); r.classList.remove('empty');
+    if (!a.ok || !k.ok) {
+      S = null; r.classList.add('empty'); r.textContent = 'The result appears here.'; $('#aStat').textContent = '';
+      $('#aNote').textContent = 'Enter a valid block and key to see the steps.'; stage.innerHTML = ''; lastCap = ''; return;
+    }
+    S = aes(a.bytes, k.bytes, mode === 'dec');
+    S.inHex = a.hex; S.outHex = toHexStr(S.out); buildStages();
+    r.textContent = group8(S.outHex);
+    let st = mode === 'enc' ? 'AES-' + size * 8 + ': one 128-bit block in, one 128-bit block out.' : 'Same rounds run backwards, with the inverse steps.';
+    if (mode === 'dec' && fmt === 'txt') {
+      const ok = S.out.every(b => b === 0 || (b >= 32 && b < 127));
+      if (ok) st = 'As text: ' + String.fromCharCode(...S.out.filter(b => b));
+    }
+    $('#aStat').textContent = st;
+    lastCap = '';
+  }
+
+  /* ---------- drawing helpers ---------- */
+  const ORG = '#e3a054', CRM = '#f6f1e8', BLU = '#8fb8de', GRN = '#9fd6a8', MUTE = '#8d8f9b';
+  const MONO = 'Special Elite,monospace', SANS = 'Open Sans,sans-serif';
+  const el = (tag, attrs, parent, txt) => {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs || {}) e.setAttribute(k, attrs[k]);
+    if (txt !== undefined) e.textContent = txt;
+    if (parent) parent.appendChild(e);
+    return e;
+  };
+  const fmtT = s => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+  const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+  const ease = x => x < .5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
+  const lerp = (a, b, x) => a + (b - a) * x;
+  const CS = 38, GXS = [8, 200, 392], GY = 92;
+  const lab = (x, y, txt, anchor, op) => el('text', { x, y, class: 'lab2', 'text-anchor': anchor || 'middle', opacity: op === undefined ? 1 : op }, stage, txt);
+  const txt = (x, y, s, o) => el('text', Object.assign({ x, y, 'text-anchor': 'middle', 'dominant-baseline': 'central', fill: CRM, 'font-size': 15, 'font-family': MONO }, o), stage, s);
+
+  // a 4x4 grid of bytes. o: out (result style), hide(i), act(i), dim(i), off(row) for ShiftRows, key (blue)
+  function grid(x0, y0, vals, o = {}) {
+    const g = el('g', { opacity: o.op === undefined ? 1 : o.op }, stage);
+    if (o.off) {
+      const id = 'aclip' + x0;
+      const d = el('defs', {}, g), cp = el('clipPath', { id }, d);
+      el('rect', { x: x0 - 2, y: y0 - 2, width: 4 * CS + 4, height: 4 * CS + 4 }, cp);
+      g.setAttribute('clip-path', 'url(#' + id + ')');
+    }
+    for (let i = 0; i < 16; i++) {
+      const c = Math.floor(i / 4), r = i % 4, hid = o.hide && o.hide(i), act = o.act && o.act(i) && !hid;
+      let fill = 'rgba(255,255,255,.07)', stroke = '#5a5c6b', tc = o.color || CRM;
+      if (hid) { fill = 'rgba(255,255,255,.03)'; stroke = 'rgba(255,255,255,.08)'; }
+      else if (o.out) { fill = 'rgba(227,160,84,.16)'; stroke = ORG; tc = ORG; }
+      if (act) { stroke = CRM; fill = o.out ? 'rgba(227,160,84,.4)' : 'rgba(246,241,232,.18)'; }
+      if (o.dim && o.dim(i)) tc = '#6d7080';
+      const offs = o.off ? [o.off(r)] : [0];
+      if (o.off && offs[0] !== 0) offs.push(offs[0] + (offs[0] < 0 ? 1 : -1) * 4 * CS);
+      offs.forEach(dx => {
+        const x = x0 + c * CS + dx, y = y0 + r * CS;
+        el('rect', { x: x + 1.5, y: y + 1.5, width: CS - 3, height: CS - 3, rx: 5, fill, stroke, 'stroke-width': act ? 2 : 1.2 }, g);
+        if (!hid) el('text', { x: x + CS / 2, y: y + CS / 2 + 1, 'text-anchor': 'middle', 'dominant-baseline': 'central', fill: tc, 'font-size': 15, 'font-family': MONO }, g, hx(vals[i]));
+      });
+    }
+    return g;
+  }
+  const gcx = (x0, i) => x0 + Math.floor(i / 4) * CS + CS / 2, gcy = (y0, i) => y0 + (i % 4) * CS + CS / 2;
+  const arrow = (x1, x2, y, op) => {
+    el('line', { x1, y1: y, x2: x2 - 7, y2: y, stroke: '#aeb0bb', 'stroke-width': 2, opacity: op }, stage);
+    el('path', { d: `M${x2} ${y} l-9 -5 v10 z`, fill: '#aeb0bb', opacity: op }, stage);
+  };
+  const bitsOf = v => v.toString(2).padStart(8, '0').split('').map(Number);
+
+  /* ---------- stages ---------- */
+  const OPN = { sub: 'SubBytes', shift: 'ShiftRows', mix: 'MixColumns', ark: 'AddRoundKey' };
+  const opName = op => (op.inv && op.type !== 'ark' ? 'Inv' : '') + OPN[op.type];
+  function buildStages() {
+    const st = []; let c = 0;
+    const add = (type, dur, extra) => { st.push(Object.assign({ type, start: c, end: c + dur }, extra)); c += dur; };
+    add('in', 6); add('key', 8);
+    const seen = {};
+    const D = { sub: [11, 2.4], shift: [5, 1.6], mix: [9, 2.4], ark: [8, 1.8] };
+    S.ops.forEach((op, i) => { const first = !seen[op.type]; seen[op.type] = 1; add('op', D[op.type][first ? 0 : 1], { op, first, idx: i }); });
+    add('out', 6);
+    S.stages = st; S.T = c;
+  }
+  function stageAt(tt) {
+    const st = S.stages;
+    for (let i = 0; i < st.length; i++) if (tt < st[i].end) return [st[i], clamp((tt - st[i].start) / (st[i].end - st[i].start)), i];
+    return [st[st.length - 1], 1, st.length - 1];
+  }
+  const prog = (p, n) => { const k = Math.min(n - 1, Math.floor(p * n)); return [k, Math.min(1, p * n - k)]; };
+
+  function caption(st, p) {
+    const T = (a, b) => '<b>' + a + '</b>' + b;
+    if (st.type === 'in') return T('Start &middot; The state', 'The 16 input bytes are written into a 4&times;4 grid, <b style="display:inline;color:inherit;font-size:inherit;letter-spacing:0;text-transform:none">column by column</b>. This grid is called the state, and every step below changes it.');
+    if (st.type === 'key') return T('Key expansion', 'The key is stretched into ' + (S.Nr + 1) + ' round keys of 16 bytes each. Every round (and a start round) uses its own round key, so the one secret key shows up everywhere.');
+    if (st.type === 'out') return T(S.dec ? 'Done &middot; Plaintext' : 'Done &middot; Ciphertext', 'The grid read column by column is the result: <code>' + group8(S.outHex) + '</code>');
+    const op = st.op, rn = op.round, rtxt = (rn === 0 && !S.dec) || (S.dec && rn === S.Nr) ? 'Initial round' : (S.dec && rn === 0 ? 'Final round' : 'Round ' + rn + ' of ' + S.Nr);
+    const nm = opName(op), pre = rtxt + ' &middot; ' + nm;
+    switch (op.type) {
+      case 'sub': {
+        const [k] = prog(p, 16), v = op.inp[k], tbl = op.inv ? INV : SBOX;
+        return T(st.first ? nm : pre, (st.first ? (op.inv ? 'Every byte is swapped back using the inverse S-box, the exact reverse of the table used in encryption. ' : 'Every byte is replaced by another one from a fixed lookup table, the S-box. This is the step that makes AES non-linear. ') + 'The first hex digit picks the row, the second picks the column.<br>' : '') + '<code>' + hx(v) + '</code> &rarr; row <code>' + (v >> 4).toString(16).toUpperCase() + '</code>, column <code>' + (v & 15).toString(16).toUpperCase() + '</code> &rarr; <code>' + hx(tbl[v]) + '</code>');
+      }
+      case 'shift':
+        return T(st.first ? nm : pre, op.inv ? 'Row 0 stays. Row 1 moves 1 place right, row 2 moves 2 and row 3 moves 3, wrapping round the edge. This undoes the left shifts of encryption.' : 'Row 0 stays. Row 1 moves 1 place left, row 2 moves 2 and row 3 moves 3, wrapping round the edge. It spreads the bytes of each column over four columns.');
+      case 'mix': {
+        const [k, q] = prog(p, 4), j = Math.min(3, Math.floor(q * 4));
+        return T(st.first ? nm : pre, (st.first ? 'Each column is multiplied by a fixed matrix. The maths is done in GF(2<sup>8</sup>): multiplying by <code>02</code> shifts the byte left and XORs <code>1B</code> if a bit fell off, <code>03</code> is <code>02</code> plus the byte itself, and adding means XOR.<br>' : '') + 'Column ' + (k + 1) + ', row ' + (j + 1) + '.');
+      }
+      default:
+        return T(st.first ? (rn === 0 || (S.dec && rn === S.Nr) ? 'Initial round &middot; AddRoundKey' : nm) : pre, (st.first ? 'The state is XORed with the round key <code>K' + rn + '</code>, byte by byte. XOR gives 1 where two bits differ and 0 where they match. This is the only step that uses the key. ' : 'XOR with round key <code>K' + rn + '</code>. ') + '');
+    }
+  }
+
+  function header(op) {
+    const n = S.Nr + 1, pitch = Math.min(32, 500 / n), x0 = 276 - (n - 1) * pitch / 2;
+    for (let r = 0; r < n; r++) {
+      const done = S.dec ? r > op.round : r < op.round, cur = r === op.round;
+      el('circle', { cx: x0 + r * pitch, cy: 16, r: cur ? 8.5 : 5, fill: cur ? CRM : done ? ORG : 'rgba(255,255,255,.18)' }, stage);
+      if (cur) el('text', { x: x0 + r * pitch, y: 16.5, 'text-anchor': 'middle', 'dominant-baseline': 'central', fill: '#1a1209', 'font-size': 9.5, 'font-weight': 800, 'font-family': SANS }, stage, r);
+    }
+    const order = S.dec ? ['shift', 'sub', 'ark', 'mix'] : ['sub', 'shift', 'mix', 'ark'], W = 128, G = 6, X0 = (552 - (4 * W + 3 * G)) / 2;
+    order.forEach((ty, i) => {
+      const on = ty === op.type, x = X0 + i * (W + G);
+      el('rect', { x, y: 36, width: W, height: 24, rx: 12, fill: on ? ORG : 'rgba(255,255,255,.07)' }, stage);
+      el('text', { x: x + W / 2, y: 48.5, 'text-anchor': 'middle', 'dominant-baseline': 'central', fill: on ? '#1a1209' : '#9a9cab', 'font-size': 11, 'font-weight': 700, 'font-family': SANS }, stage, (S.dec && ty !== 'ark' ? 'Inv' : '') + OPN[ty]);
+    });
+  }
+
+  function drawStage(st, p) {
+    const fade = (lo, w) => clamp((p - lo) / (w || .1));
+    if (st.type === 'in') {
+      const rev = Math.min(16, Math.floor(p / .88 * 16 + .0001));
+      const X0 = (552 - 16 * 32) / 2 + 1;
+      lab(276, 40, 'INPUT BYTES (' + (S.dec ? 'CIPHERTEXT' : 'PLAINTEXT') + ')');
+      const gx = 200, gy = 150;
+      for (let i = 0; i < 16; i++) {
+        const x = X0 + i * 32, on = i < rev;
+        el('rect', { x, y: 52, width: 30, height: 28, rx: 5, fill: on ? 'rgba(246,241,232,.14)' : 'rgba(255,255,255,.05)', stroke: on ? CRM : 'rgba(255,255,255,.12)' }, stage);
+        txt(x + 15, 66, hx(S.inp[i]), { 'font-size': 12.5, fill: on ? CRM : '#6d7080' });
+        el('text', { x: x + 15, y: 94, 'text-anchor': 'middle', fill: '#6d7080', 'font-size': 9, 'font-family': SANS }, stage, i);
+        if (on) el('line', { x1: x + 15, y1: 98, x2: gcx(gx, i), y2: gcy(gy, i) - CS / 2 + 4, stroke: ORG, 'stroke-width': 1, opacity: .35 }, stage);
+      }
+      lab(276, gy - 12, 'THE STATE (4 × 4 BYTES)');
+      grid(gx, gy, S.inp, { hide: i => i >= rev, act: i => i === rev - 1 });
+      txt(276, gy + 4 * CS + 38, 'row = i mod 4,  column = i ÷ 4', { 'font-size': 14, fill: '#c4c6d1' });
+      return;
+    }
+    if (st.type === 'key') {
+      const nk = S.key.length / 4, kw = nk * 26, kx = (552 - kw) / 2;
+      lab(276, 28, 'KEY (' + S.key.length * 8 + ' BITS)');
+      for (let i = 0; i < S.key.length; i++) {
+        const c = Math.floor(i / 4), r = i % 4;
+        el('rect', { x: kx + c * 26 + 1, y: 38 + r * 26 + 1, width: 24, height: 24, rx: 4, fill: 'rgba(143,184,222,.14)', stroke: BLU, 'stroke-width': 1 }, stage);
+        txt(kx + c * 26 + 13, 38 + r * 26 + 13.5, hx(S.key[i]), { 'font-size': 10.5, fill: BLU });
+      }
+      const m = S.Nr + 1, per = Math.min(6, m), pitch = 84, tx0 = (552 - ((per - 1) * pitch + 48)) / 2;
+      el('path', { d: 'M276 160 v22 m-6 -7 l6 8 l6 -8', stroke: '#aeb0bb', 'stroke-width': 2, fill: 'none', opacity: fade(.05, .1) }, stage);
+      lab(276, 204, 'KEY EXPANSION  →  ' + m + ' ROUND KEYS', 'middle', fade(.05, .1));
+      const vis = p * (m + 1);
+      for (let i = 0; i < m; i++) {
+        const op = clamp(vis - i), rx = tx0 + (i % per) * pitch, ry = 228 + Math.floor(i / per) * 84;
+        if (op <= 0) continue;
+        const g = el('g', { opacity: op }, stage);
+        for (let j = 0; j < 16; j++) el('rect', { x: rx + Math.floor(j / 4) * 12 + .8, y: ry + (j % 4) * 12 + .8, width: 10.4, height: 10.4, rx: 2, fill: `rgba(143,184,222,${.15 + .55 * S.rks[i][j] / 255})` }, g);
+        el('text', { x: rx + 24, y: ry + 62, 'text-anchor': 'middle', fill: '#c4c6d1', 'font-size': 11, 'font-weight': 700, 'font-family': SANS }, g, 'K' + i);
+      }
+      return;
+    }
+    if (st.type === 'out') {
+      lab(276, 40, S.dec ? 'PLAINTEXT' : 'CIPHERTEXT');
+      grid(200, 56, S.out, { out: true });
+      const X0 = (552 - 16 * 32) / 2 + 1;
+      for (let i = 0; i < 16; i++) {
+        el('rect', { x: X0 + i * 32, y: 240, width: 30, height: 28, rx: 5, fill: 'rgba(227,160,84,.16)', stroke: ORG, opacity: fade(.2 + i * .02, .2) }, stage);
+        txt(X0 + i * 32 + 15, 254, hx(S.out[i]), { 'font-size': 12.5, fill: ORG, opacity: fade(.2 + i * .02, .2) });
+      }
+      const h = group8(S.outHex).split(' ');
+      txt(276, 318, h.slice(0, 2).join(' '), { 'font-size': 26, fill: CRM, opacity: fade(.5, .2) });
+      txt(276, 356, h.slice(2).join(' '), { 'font-size': 26, fill: CRM, opacity: fade(.5, .2) });
+      if (mode === 'dec' && fmt === 'txt' && S.out.every(b => b === 0 || (b >= 32 && b < 127)))
+        txt(276, 410, '“' + String.fromCharCode(...S.out.filter(b => b)) + '”', { 'font-size': 22, fill: ORG, opacity: fade(.7, .2) });
+      return;
+    }
+
+    /* ---- one operation ---- */
+    const op = st.op;
+    header(op);
+    lab(GXS[0] + 76, 82, 'IN'); lab(GXS[2] + 76, 82, 'OUT');
+    const midLabel = (s) => { lab(276, GY + 56, s, 'middle'); arrow(176, 376, GY + 76, 1); lab(276, GY + 100, 'BYTE BY BYTE', 'middle', 0); };
+    switch (op.type) {
+      case 'sub': {
+        const [k, q] = prog(p, 16), tbl = op.inv ? INV : SBOX;
+        const shown = i => i < k || (i === k && q >= .62);
+        grid(GXS[0], GY, op.inp, { act: i => i === k, dim: i => i < k });
+        grid(GXS[2], GY, op.out, { out: true, hide: i => !shown(i), act: i => i === k && shown(i) });
+        lab(276, GY + 60, op.inv ? 'INVERSE S-BOX' : 'S-BOX'); arrow(176, 376, GY + 78, 1);
+        // table
+        const TC = 16, tx = 156, ty = 296, cur = op.inp[k], prev = k > 0 ? op.inp[k - 1] : null;
+        const e = prev === null ? 1 : ease(clamp(q / .55)), bop = prev === null ? clamp(q / .2) : 1;
+        const rp = prev === null ? cur >> 4 : lerp(prev >> 4, cur >> 4, e), cp = prev === null ? cur & 15 : lerp(prev & 15, cur & 15, e);
+        const rr = Math.round(rp), cc = Math.round(cp), landed = e >= 1;
+        el('rect', { x: tx, y: ty + rp * TC, width: 16 * TC, height: TC, fill: ORG, opacity: .2 * bop }, stage);
+        el('rect', { x: tx + cp * TC, y: ty, width: TC, height: 16 * TC, fill: ORG, opacity: .2 * bop }, stage);
+        if (landed) el('rect', { x: tx + (cur & 15) * TC, y: ty + (cur >> 4) * TC, width: TC, height: TC, fill: ORG, rx: 2, opacity: bop }, stage);
+        for (let i = 0; i < 16; i++) {
+          const h = i.toString(16).toUpperCase();
+          el('text', { x: tx + i * TC + TC / 2, y: ty - 6, 'text-anchor': 'middle', fill: i === cc ? ORG : MUTE, 'font-size': 10, 'font-weight': 700, 'font-family': SANS }, stage, h);
+          el('text', { x: tx - 8, y: ty + i * TC + TC / 2 + 1, 'text-anchor': 'middle', 'dominant-baseline': 'central', fill: i === rr ? ORG : MUTE, 'font-size': 10, 'font-weight': 700, 'font-family': SANS }, stage, h);
+        }
+        for (let r = 0; r < 16; r++) for (let c = 0; c < 16; c++) {
+          const hot = landed && r === (cur >> 4) && c === (cur & 15), on = r === rr || c === cc;
+          el('text', { x: tx + c * TC + TC / 2, y: ty + r * TC + TC / 2 + 1, 'text-anchor': 'middle', 'dominant-baseline': 'central', fill: hot ? '#1a1209' : on ? CRM : '#6d7080', 'font-size': 8.6, 'font-weight': hot ? 800 : 600, 'font-family': SANS }, stage, hx(tbl[r * 16 + c]));
+        }
+        txt(276, ty + 16 * TC + 22, hx(cur) + '  →  ' + (landed ? hx(tbl[cur]) : '??'), { 'font-size': 15, fill: landed ? ORG : CRM });
+        break;
+      }
+      case 'shift': {
+        const dir = op.inv ? 1 : -1, qs = [0, 1, 2, 3].map(r => ease(clamp((p - (.08 + r * .22)) / .2)));
+        grid(GXS[0], GY, op.inp, { off: r => dir * r * CS * qs[r], dim: () => false });
+        grid(GXS[2], GY, op.out, { out: true, hide: i => qs[i % 4] < 1 });
+        lab(276, GY + 60, op.inv ? 'ROWS MOVE RIGHT' : 'ROWS MOVE LEFT'); arrow(176, 376, GY + 78, 1);
+        for (let r = 0; r < 4; r++) {
+          const y = 288 + r * 62, act = qs[r] > 0 && qs[r] < 1;
+          el('text', { x: 40, y: y + 18, 'dominant-baseline': 'central', fill: act ? ORG : '#c4c6d1', 'font-size': 12, 'font-weight': 700, 'font-family': SANS, 'letter-spacing': '.1em' }, stage, 'ROW ' + r);
+          for (let c = 0; c < 4; c++) {
+            const x = 100 + c * 44;
+            el('rect', { x, y, width: 40, height: 36, rx: 5, fill: act ? 'rgba(246,241,232,.18)' : 'rgba(255,255,255,.07)', stroke: act ? CRM : '#5a5c6b' }, stage);
+            txt(x + 20, y + 18.5, hx(op.inp[c * 4 + r]), { 'font-size': 14 });
+            const o = clamp((qs[r] - .5) / .5), x2 = 352 + c * 44;
+            el('rect', { x: x2, y, width: 40, height: 36, rx: 5, fill: `rgba(227,160,84,${.16 * o})`, stroke: o ? ORG : 'rgba(255,255,255,.1)' }, stage);
+            if (o) txt(x2 + 20, y + 18.5, hx(op.out[c * 4 + r]), { 'font-size': 14, fill: ORG, opacity: o });
+          }
+          const lbl = r === 0 ? 'stays' : (op.inv ? '→ ' : '← ') + r;
+          arrow(284, 342, y + 18, act ? 1 : .35);
+          if (op.inv || r === 0) { /* arrow always points right in the table */ }
+          el('text', { x: 313, y: y + 6, 'text-anchor': 'middle', fill: act ? ORG : '#9a9cab', 'font-size': 12, 'font-weight': 700, 'font-family': SANS }, stage, lbl);
+        }
+        break;
+      }
+      case 'mix': {
+        const [k, q] = prog(p, 4), j = Math.min(3, Math.floor(q * 4)), rowsShown = Math.min(4, Math.floor(q * 4 + .4));
+        grid(GXS[0], GY, op.inp, { act: i => Math.floor(i / 4) === k, dim: i => Math.floor(i / 4) < k });
+        grid(GXS[2], GY, op.out, { out: true, hide: i => { const c = Math.floor(i / 4); return c > k || (c === k && i % 4 >= rowsShown); }, act: i => Math.floor(i / 4) === k });
+        lab(276, GY + 60, op.inv ? 'INVERSE MATRIX' : 'MATRIX × COLUMN'); arrow(176, 376, GY + 78, 1);
+        const M = op.inv ? MI : MF, col = [0, 1, 2, 3].map(r => op.inp[k * 4 + r]), res = [0, 1, 2, 3].map(r => op.out[k * 4 + r]);
+        const x0 = 104, y0 = 296, w = 44, h = 32;
+        lab(276, 284, 'COLUMN ' + (k + 1) + ' OF 4');
+        el('rect', { x: x0 - 3, y: y0 + j * h, width: 4 * w + 6, height: h, rx: 6, fill: ORG, opacity: .22 }, stage);
+        for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) txt(x0 + c * w + w / 2, y0 + r * h + h / 2, hx(M[r][c]), { 'font-size': 14, fill: r === j ? ORG : '#aeb0bb' });
+        txt(x0 + 4 * w + 22, y0 + 2 * h, '×', { 'font-size': 22, fill: '#aeb0bb' });
+        const vx = x0 + 4 * w + 40;
+        for (let r = 0; r < 4; r++) {
+          el('rect', { x: vx, y: y0 + r * h + 2, width: w, height: h - 4, rx: 5, fill: 'rgba(246,241,232,.12)', stroke: CRM }, stage);
+          txt(vx + w / 2, y0 + r * h + h / 2, hx(col[r]), { 'font-size': 14 });
+        }
+        txt(vx + w + 22, y0 + 2 * h, '=', { 'font-size': 22, fill: '#aeb0bb' });
+        const rx = vx + w + 40;
+        for (let r = 0; r < 4; r++) {
+          const on = r < rowsShown;
+          el('rect', { x: rx, y: y0 + r * h + 2, width: w, height: h - 4, rx: 5, fill: on ? 'rgba(227,160,84,.16)' : 'rgba(255,255,255,.04)', stroke: on ? ORG : 'rgba(255,255,255,.1)' }, stage);
+          if (on) txt(rx + w / 2, y0 + r * h + h / 2, hx(res[r]), { 'font-size': 14, fill: ORG });
+        }
+        const qq = q * 4 - j, terms = M[j].map((m, i) => gmul(col[i], m));
+        txt(276, 456, M[j].map((m, i) => hx(m) + '·' + hx(col[i])).join(' ⊕ '), { 'font-size': 14.5 });
+        txt(276, 486, terms.map(hx).join(' ⊕ '), { 'font-size': 14.5, fill: '#c4c6d1', opacity: clamp((qq - .1) / .2) });
+        txt(276, 516, '= ' + hx(res[j]), { 'font-size': 18, fill: ORG, opacity: clamp((qq - .4) / .2) });
+        break;
+      }
+      default: { // add round key
+        const [k, q] = prog(p, 16), shown = i => i < k || (i === k && q >= .5);
+        grid(GXS[0], GY, op.inp, { act: i => i === k, dim: i => i < k });
+        grid(GXS[1], GY, op.rk, { color: BLU, act: i => i === k });
+        grid(GXS[2], GY, op.out, { out: true, hide: i => !shown(i), act: i => i === k && shown(i) });
+        lab(GXS[1] + 76, 82, 'ROUND KEY K' + op.round, 'middle');
+        txt(180, GY + 76, '⊕', { 'font-size': 22, fill: '#aeb0bb' }); txt(372, GY + 76, '=', { 'font-size': 22, fill: '#aeb0bb' });
+        const a = op.inp[k], b = op.rk[k], c = op.out[k], ox = 168, rows = [[a, 'IN', CRM, 292], [b, 'KEY', BLU, 346], [c, 'OUT', GRN, 410]];
+        lab(276, 274, 'BYTE ' + (k + 1) + ' OF 16 · BIT BY BIT');
+        rows.forEach(([v, name, colr, y], ri) => {
+          const o = ri === 2 ? clamp((q - .5) / .25) : 1;
+          el('text', { x: 62, y: y + 12, 'dominant-baseline': 'central', fill: colr, 'font-size': 12, 'font-weight': 700, 'font-family': SANS, 'letter-spacing': '.1em', opacity: o }, stage, name);
+          bitsOf(v).forEach((bit, i) => {
+            el('rect', { x: ox + i * 28, y, width: 24, height: 24, rx: 5, fill: bit ? colr : 'rgba(255,255,255,.08)', opacity: o }, stage);
+            el('text', { x: ox + i * 28 + 12, y: y + 12.5, 'text-anchor': 'middle', 'dominant-baseline': 'central', fill: bit ? '#1a1209' : '#8d8f9b', 'font-size': 13, 'font-family': MONO, opacity: o }, stage, bit);
+          });
+          txt(ox + 8 * 28 + 28, y + 12.5, hx(v), { 'font-size': 17, fill: colr, opacity: o });
+        });
+        txt(142, 346 + 12, '⊕', { 'font-size': 20, fill: '#aeb0bb' });
+        el('line', { x1: 150, y1: 390, x2: 424, y2: 390, stroke: '#5a5c6b', 'stroke-width': 1.5 }, stage);
+      }
+    }
+  }
+
+  function render() {
+    if (!S) return;
+    stage.innerHTML = '';
+    const [st, p] = stageAt(t);
+    drawStage(st, p);
+    const dy = { in: 70, key: 60, out: 80 }[st.type];
+    if (dy) { const g = el('g', { transform: 'translate(0 ' + dy + ')' }); while (stage.firstChild) g.appendChild(stage.firstChild); stage.appendChild(g); }
+    const cap = caption(st, p);
+    if (cap !== lastCap) { lastCap = cap; $('#aNote').innerHTML = cap; }
+    $('#aScrub').value = Math.round(t / S.T * 1000);
+    $('#aTime').textContent = fmtT(t) + ' / ' + fmtT(S.T);
+    $('#aPlay').textContent = playing ? 'Pause' : (t >= S.T ? 'Replay' : 'Play');
+  }
+  function jump(dir) {
+    if (!S) return;
+    playing = false;
+    const idx = stageAt(t)[2], st = S.stages[idx];
+    if (dir > 0) t = idx + 1 < S.stages.length ? S.stages[idx + 1].start + 0.001 : S.T;
+    else t = (t - st.start > 0.6 || idx === 0) ? st.start + 0.001 : S.stages[idx - 1].start + 0.001;
+    render();
+  }
+  function loop(ts) {
+    if (playing && S && !root.hidden) {
+      if (lastTs) t += (ts - lastTs) / 1000 * speed;
+      lastTs = ts;
+      if (t >= S.T) { t = S.T; playing = false; }
+      render();
+    } else lastTs = 0;
+    requestAnimationFrame(loop);
+  }
+  const restart = () => { t = 0; playing = true; lastTs = 0; render(); };
+  const changed = () => { plan(); restart(); };
+  const later = () => { plan(); clearTimeout(timer); timer = setTimeout(restart, 300); };
+  $('#aText').addEventListener('input', later);
+  $('#aKey').addEventListener('input', later);
+
+  function labels() {
+    const n = size * 8;
+    $('#aTextLbl').textContent = mode === 'enc' ? (fmt === 'hex' ? 'Plaintext (32 hex digits)' : 'Plaintext (up to 16 characters)') : 'Ciphertext (32 hex digits)';
+    $('#aKeyLbl').textContent = fmt === 'hex' ? 'Key (' + size * 2 + ' hex digits, ' + n + ' bits)' : 'Key (up to ' + size + ' characters, ' + n + ' bits)';
+    $('#aText').classList.toggle('keytext', fmt === 'hex' || mode === 'dec');
+    $('#aKey').classList.toggle('keytext', fmt === 'hex');
+  }
+  function setMode(m) {
+    const prev = S ? S.outHex : null;
+    mode = m;
+    $('#aEnc').setAttribute('aria-pressed', m === 'enc'); $('#aDec').setAttribute('aria-pressed', m === 'dec');
+    if (prev && (fmt === 'hex' || m === 'dec')) $('#aText').value = prev; else if (m === 'enc' && fmt === 'txt') $('#aText').value = 'Secret message!!';
+    labels(); changed();
+  }
+  function defaults() {
+    if (fmt === 'hex') { if (mode === 'enc') $('#aText').value = DEF_PT; $('#aKey').value = DEF_KEY(size); }
+    else { if (mode === 'enc') $('#aText').value = 'Secret message!!'; $('#aKey').value = 'My secret key'; }
+  }
+  function setFmt(f) {
+    fmt = f;
+    $('#aHex').setAttribute('aria-pressed', f === 'hex'); $('#aTxt').setAttribute('aria-pressed', f === 'txt');
+    defaults(); labels(); changed();
+  }
+  function setSize(n) {
+    size = n;
+    [16, 24, 32].forEach(v => $('#a' + v * 8).setAttribute('aria-pressed', v === n));
+    if (fmt === 'hex') $('#aKey').value = DEF_KEY(n);
+    labels(); changed();
+  }
+  $('#aEnc').addEventListener('click', () => setMode('enc'));
+  $('#aDec').addEventListener('click', () => setMode('dec'));
+  $('#aHex').addEventListener('click', () => setFmt('hex'));
+  $('#aTxt').addEventListener('click', () => setFmt('txt'));
+  $('#a128').addEventListener('click', () => setSize(16));
+  $('#a192').addEventListener('click', () => setSize(24));
+  $('#a256').addEventListener('click', () => setSize(32));
+  $('#aPlay').addEventListener('click', () => {
+    if (!S) return;
+    if (playing) playing = false; else { if (t >= S.T) { restart(); return; } playing = true; lastTs = 0; }
+    render();
+  });
+  $('#aReplay').addEventListener('click', () => { if (S) restart(); });
+  $('#aPrev').addEventListener('click', () => jump(-1));
+  $('#aNext').addEventListener('click', () => jump(1));
+  root.querySelectorAll('.speed button').forEach(b => b.addEventListener('click', () => {
+    speed = parseFloat(b.dataset.s);
+    root.querySelectorAll('.speed button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  }));
+  $('#aScrub').addEventListener('input', e => { if (!S) return; playing = false; t = S.T * (e.target.value / 1000); render(); });
+  $('#aCopy').addEventListener('click', async () => {
+    const r = $('#aResult'); if (r.classList.contains('empty')) return;
+    const btn = $('#aCopy'); let ok = false;
+    try { await navigator.clipboard.writeText(S ? S.outHex : r.textContent); ok = true; } catch (e) {
+      try { const range = document.createRange(); range.selectNodeContents(r); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(range); ok = document.execCommand && document.execCommand('copy'); } catch (e2) {}
+    }
+    btn.textContent = ok ? 'Copied' : 'Select and copy';
+    setTimeout(() => btn.textContent = 'Copy', 1400);
+  });
+  window.addEventListener('algochange', e => { if (e.detail === 'aes') changed(); else playing = false; });
+  window.__aes = { aes, expandKey, SBOX, INV, gmul, fromHex, toHexStr };
+  plan(); restart();
+  requestAnimationFrame(loop);
+})();
+</script>
+<script>
+(() => {
+  const root = document.querySelector('#tool-rsa');
+  const $ = s => root.querySelector(s);
+  const NS = 'http://www.w3.org/2000/svg';
+  const stage = $('#rStage');
+
+  /* ---------- number theory (BigInt) ---------- */
+  const gcd = (a, b) => { while (b) [a, b] = [b, a % b]; return a; };
+  const powmod = (b, e, m) => { let r = 1n; b %= m; while (e > 0n) { if (e & 1n) r = r * b % m; b = b * b % m; e >>= 1n; } return r; };
+  function modinv(a, m) {
+    let [r0, r1, s0, s1] = [a, m, 1n, 0n];
+    while (r1) { const q = r0 / r1; [r0, r1] = [r1, r0 - q * r1]; [s0, s1] = [s1, s0 - q * s1]; }
+    return ((s0 % m) + m) % m;
+  }
+  function isPrime(n) {
+    if (n < 2n) return false;
+    const sp = [2n, 3n, 5n, 7n, 11n, 13n, 17n, 19n, 23n, 29n, 31n, 37n];
+    for (const p of sp) { if (n === p) return true; if (n % p === 0n) return false; }
+    let d = n - 1n, s = 0; while (!(d & 1n)) { d >>= 1n; s++; }
+    for (const a of sp) {
+      let x = powmod(a, d, n); if (x === 1n || x === n - 1n) continue;
+      let comp = true; for (let i = 1; i < s; i++) { x = x * x % n; if (x === n - 1n) { comp = false; break; } }
+      if (comp) return false;
+    }
+    return true;
+  }
+  const smallFactor = n => { for (let f = 2n; f * f <= n && f < 2000000n; f++) if (n % f === 0n) return f; return null; };
+  const euclid = (a, b) => { const L = []; while (b > 0n) { const q = a / b, r = a % b; L.push([a, q, b, r]); a = b; b = r; } return { lines: L, g: a }; };
+  function trace(base, exp, n) {
+    const bits = exp.toString(2); let r = 1n; const steps = [];
+    for (const ch of bits) { const r0 = r; r = r * r % n; const sq = r; let mul = null; if (ch === '1') { r = r * base % n; mul = r; } steps.push({ bit: ch, r0, sq, mul, r }); }
+    return { bits, steps, out: r };
+  }
+  const parseBig = s => { s = s.replace(/[٠-٩]/g, c => c.charCodeAt(0) - 0x660).replace(/[۰-۹]/g, c => c.charCodeAt(0) - 0x6F0).replace(/[\s_,]/g, ''); return /^\d+$/.test(s) ? BigInt(s) : null; };
+
+  /* ---------- state ---------- */
+  const MAXU = 4;
+  let mode = 'enc', fmt = 'txt', S = null, t = 0, playing = true, speed = 1, lastTs = 0, timer = 0, lastCap = '';
+  const vis = ch => ch === ' ' ? '␣' : ch === '\n' ? '↵' : ch === '\t' ? '⇥' : ch;
+  const short = (s, n) => s.length > n ? s.slice(0, n - 1) + '…' : s;
+  const validCode = c => c > 0 && c <= 0x10FFFF && !(c >= 0xD800 && c <= 0xDFFF);
+  const suggestE = (phi) => { for (const e of [17n, 65537n, 257n, 5n, 3n, 7n, 11n, 13n, 19n, 23n]) if (e < phi && gcd(e, phi) === 1n) return e; for (let e = 3n; e < phi; e++) if (gcd(e, phi) === 1n) return e; return null; };
+
+  function plan() {
+    const pm = $('#rPQmsg'), em = $('#rEmsg'), tm = $('#rTextmsg'), kb = $('#rKeys'), r = $('#rResult');
+    const reset = msg => { S = null; r.classList.add('empty'); r.textContent = 'The result appears here.'; $('#rStat').textContent = ''; $('#rNote').textContent = msg; stage.innerHTML = ''; lastCap = ''; };
+    const setMsg = (el, text, err) => { el.textContent = text; el.className = 'hint' + (err ? ' err' : ''); };
+    r.classList.remove('empty'); setMsg(pm, ''); setMsg(em, ''); setMsg(tm, '');
+    kb.textContent = '—';
+
+    /* primes */
+    const ps = $('#rP').value.trim(), qs = $('#rQ').value.trim();
+    if (!ps || !qs) { setMsg(pm, 'Type two prime numbers, for example 61 and 53.'); return reset('Enter two primes to see the steps.'); }
+    const p = parseBig(ps), q = parseBig(qs);
+    if (p === null || q === null) { setMsg(pm, 'p and q must be whole numbers (digits only).', true); return reset('Enter two primes to see the steps.'); }
+    if (p.toString().length > 12 || q.toString().length > 12) { setMsg(pm, 'Use at most 12 digits for each prime so the numbers fit on the screen.', true); return reset('Enter two primes to see the steps.'); }
+    for (const [name, v] of [['p', p], ['q', q]]) if (!isPrime(v)) {
+      const f = v < 2n ? null : smallFactor(v);
+      setMsg(pm, name + ' = ' + v + ' is not prime' + (f ? ' (it is divisible by ' + f + ').' : '. A prime is 2 or bigger.'), true); return reset('Enter two primes to see the steps.');
+    }
+    if (p === q) { setMsg(pm, 'p and q must be different. If they are equal, n is a perfect square and the key is easy to break.', true); return reset('Enter two different primes.'); }
+    const n = p * q, phi = (p - 1n) * (q - 1n);
+    setMsg(pm, 'n = p × q = ' + n + ',  φ = (p − 1)(q − 1) = ' + phi);
+
+    /* e */
+    const es = $('#rE').value.trim(), e = parseBig(es);
+    if (!es) { setMsg(em, 'Type a number e that shares no factor with φ = ' + phi + '.'); return reset('Enter e to see the steps.'); }
+    if (e === null) { setMsg(em, 'e must be a whole number.', true); return reset('Enter e to see the steps.'); }
+    if (phi <= 2n) { setMsg(em, 'These primes are too small: φ = ' + phi + ' leaves no valid e. Try bigger primes.', true); return reset('Pick bigger primes.'); }
+    if (e <= 1n || e >= phi) { setMsg(em, 'e must be bigger than 1 and smaller than φ = ' + phi + '.', true); return reset('Enter a valid e.'); }
+    const g = gcd(e, phi);
+    if (g !== 1n) { const s = suggestE(phi); setMsg(em, 'e = ' + e + ' shares the factor ' + g + ' with φ = ' + phi + ', so it has no inverse.' + (s ? ' Try e = ' + s + '.' : ''), true); return reset('Enter a valid e.'); }
+    const d = modinv(e, phi);
+    let kt = 'Public key (n, e) = (' + n + ', ' + e + ')\nPrivate key d = ' + d;
+    if (d === e) kt += '\nWarning: d equals e here, which makes this key pair weak.';
+    kb.textContent = kt; kb.style.whiteSpace = 'pre-wrap';
+    setMsg(em, 'd = e⁻¹ mod φ = ' + d + '  (check: e × d mod φ = ' + (e * d % phi) + ')');
+
+    /* message */
+    const raw = $('#rText').value, exp = mode === 'enc' ? e : d;
+    let ins = [], outs = [], outText = '', warn = '', inLabels = [], outLabels = [];
+    if (mode === 'enc') {
+      if (fmt === 'txt') {
+        const chars = Array.from(raw);
+        if (!chars.length) { setMsg(tm, 'Type a message to encrypt.'); return reset('Type a message to see the steps.'); }
+        for (const ch of chars) { const c = BigInt(ch.codePointAt(0)); if (c >= n) { setMsg(tm, 'The character “' + vis(ch) + '” has code ' + c + ', which is not smaller than n = ' + n + '. Use bigger primes: n must be larger than every character code.', true); return reset('Use bigger primes.'); } ins.push(c); inLabels.push(vis(ch)); }
+      } else {
+        if (!raw.trim()) { setMsg(tm, 'Type a number m from 0 to n − 1 (here up to ' + (n - 1n) + ').'); return reset('Type a number to see the steps.'); }
+        const m = parseBig(raw);
+        if (m === null) { setMsg(tm, 'The message must be a whole number (digits only).', true); return reset('Type a number to see the steps.'); }
+        if (m >= n) { setMsg(tm, 'm must be smaller than n = ' + n + '.', true); return reset('Type a smaller number.'); }
+        ins.push(m); inLabels.push(short(m.toString(), 9));
+      }
+    } else {
+      const toks = raw.split(/[\s,;]+/).filter(Boolean);
+      if (!toks.length) { setMsg(tm, 'Type the ciphertext numbers, separated by spaces.'); return reset('Type the ciphertext to see the steps.'); }
+      if (fmt === 'num' && toks.length > 1) { setMsg(tm, 'Number mode takes one number. Switch to Text for several numbers.', true); return reset('Type one number.'); }
+      for (const tk of toks) {
+        const c = parseBig(tk);
+        if (c === null) { setMsg(tm, '“' + short(tk, 14) + '” is not a number.', true); return reset('Type the ciphertext to see the steps.'); }
+        if (c >= n) { setMsg(tm, tk + ' is not smaller than n = ' + n + ', so it cannot be a ciphertext for these keys.', true); return reset('Check the ciphertext.'); }
+        ins.push(c); inLabels.push(short(c.toString(), 9));
+      }
+    }
+    const units = ins.map((b, i) => {
+      const tr = trace(b, exp, n), out = tr.out; let lab;
+      if (mode === 'dec' && fmt === 'txt') { const c = Number(out); lab = out <= 0x10FFFF && validCode(c) ? vis(String.fromCodePoint(c)) : '\uFFFD'; } else lab = short(out.toString(), 9);
+      return { base: b, tr, out, inLabel: inLabels[i], outLabel: lab };
+    });
+    // use the same fast powmod for the full result
+    const allOut = ins.map((b, i) => i < MAXU ? units[i].out : powmod(b, exp, n));
+    const fixed = ins.filter((b, i) => b === allOut[i]).length;
+    if (mode === 'enc') outText = allOut.join(' ');
+    else if (fmt === 'txt') {
+      let bad = 0; outText = allOut.map(o => { const c = Number(o); if (o <= 0x10FFFF && validCode(c)) return String.fromCodePoint(c); bad++; return '\uFFFD'; }).join('');
+      if (bad) warn = bad + ' value(s) did not decode to a valid character. Is the key right?';
+    } else outText = allOut[0].toString();
+    S = { p, q, n, phi, e, d, exp, units, total: ins.length, allOut, outText, ecl: euclid(phi, e), mode, fmt };
+    r.textContent = outText;
+    let st = mode === 'enc' ? (fmt === 'txt' ? ins.length + ' character(s) became ' + ins.length + ' number(s).' : 'c = m^e mod n') : 'm = c^d mod n';
+    if (fixed) st += '  ' + fixed + ' value(s) stay the same under this key (such as 0 or 1).';
+    if (warn) st = warn;
+    $('#rStat').textContent = st;
+    buildStages(); lastCap = '';
+  }
+
+  /* ---------- drawing helpers ---------- */
+  const ORG = '#e3a054', CRM = '#f6f1e8', BLU = '#8fb8de', GRN = '#9fd6a8', MUTE = '#8d8f9b';
+  const MONO = 'Special Elite,monospace', SANS = 'Open Sans,sans-serif';
+  const el = (tag, attrs, parent, txt) => {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs || {}) e.setAttribute(k, attrs[k]);
+    if (txt !== undefined) e.textContent = txt;
+    if (parent) parent.appendChild(e);
+    return e;
+  };
+  const fmtT = s => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+  const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+  const ease = x => x < .5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
+  const fs = (s, max, avail) => Math.max(8, Math.min(max, avail / (String(s).length * .62)));
+  const lab = (x, y, s, anchor, op) => el('text', { x, y, class: 'lab2', 'text-anchor': anchor || 'middle', opacity: op === undefined ? 1 : op }, stage, s);
+  const txt = (x, y, s, o) => el('text', Object.assign({ x, y, 'text-anchor': 'middle', 'dominant-baseline': 'central', fill: CRM, 'font-size': 16, 'font-family': MONO }, o), stage, s);
+  const box = (x, y, w, h, o) => el('rect', Object.assign({ x, y, width: w, height: h, rx: 8, fill: 'rgba(255,255,255,.07)', stroke: '#5a5c6b' }, o), stage);
+
+  /* ---------- stages ---------- */
+  function buildStages() {
+    const st = []; let c = 0;
+    const add = (type, dur, extra) => { st.push(Object.assign({ type, start: c, end: c + dur }, extra)); c += dur; };
+    add('primes', 4); add('n', 5); add('phi', 5.5); add('e', 6.5); add('d', 6.5); add('cards', 5);
+    S.units.slice(0, MAXU).forEach((u, i) => {
+      const B = u.tr.bits.length, per = clamp(14 / B, .4, 1.1);
+      add('uin', i === 0 ? 5 : 3, { u: i }); add('pow', 1.4 + B * per, { u: i, per, B }); add('uout', i === 0 ? 3.5 : 2.4, { u: i });
+    });
+    add('done', 4.5);
+    S.stages = st; S.T = c;
+  }
+  function stageAt(tt) {
+    const st = S.stages;
+    for (let i = 0; i < st.length; i++) if (tt < st[i].end) return [st[i], clamp((tt - st[i].start) / (st[i].end - st[i].start)), i];
+    return [st[st.length - 1], 1, st.length - 1];
+  }
+  const powPos = (st, p) => { // which bit, and how far through it
+    const dur = st.end - st.start, tt = p * dur, x = clamp((tt - .7) / (st.B * st.per), 0, 1) * st.B;
+    const k = Math.min(st.B - 1, Math.floor(x)); return [k, Math.min(1, x - k), tt < .7, x >= st.B];
+  };
+
+  function caption(st, p) {
+    const T = (a, b) => '<b>' + a + '</b>' + b;
+    const dec = S.mode === 'dec';
+    switch (st.type) {
+      case 'primes': return T('Step 1 &middot; Pick two primes', 'RSA starts with two different prime numbers, <code>p = ' + S.p + '</code> and <code>q = ' + S.q + '</code>. They stay secret. Real RSA uses primes with hundreds of digits.');
+      case 'n': return T('Step 2 &middot; The modulus n', 'Multiply them: <code>n = p &times; q = ' + S.n + '</code>. The number n is public. Finding p and q again from n alone is the hard problem that keeps RSA safe.');
+      case 'phi': return T('Step 3 &middot; Euler&rsquo;s number &phi;', 'Count the numbers below n that share no factor with it: <code>&phi; = (p &minus; 1)(q &minus; 1) = ' + S.phi + '</code>. The picture shows why: one row and one column are removed.');
+      case 'e': return T('Step 4 &middot; The public exponent e', 'We pick <code>e = ' + S.e + '</code>. It must have no common factor with &phi;. The Euclidean algorithm checks this: when the remainder reaches 0, the last divisor is the gcd, and it must be 1.');
+      case 'd': return T('Step 5 &middot; The private exponent d', '<code>d</code> is the number that undoes e: <code>e &times; d mod &phi; = 1</code>. Here <code>d = ' + S.d + '</code>. Only someone who knows &phi; (so p and q) can find it.');
+      case 'cards': return T('Both keys are ready', 'The <b style="display:inline;color:inherit;font-size:inherit;letter-spacing:0;text-transform:none">public key</b> <code>(n, e)</code> can be given to everybody. The <b style="display:inline;color:inherit;font-size:inherit;letter-spacing:0;text-transform:none">private key</b> <code>d</code> never leaves its owner.' + (dec ? ' Decrypting uses d.' : ' Encrypting uses (n, e).'));
+      case 'uin': {
+        const u = S.units[st.u];
+        return T('Unit ' + (st.u + 1) + ' of ' + S.total + (S.total > MAXU && st.u === 0 ? ' &middot; showing the first ' + MAXU : ''), dec ? 'The ciphertext number <code>c = ' + u.base + '</code> will be raised to the power <code>d</code> and reduced mod n.' : (S.fmt === 'txt' ? 'Each character becomes a number first: <code>' + u.inLabel + '</code> has code <code>' + u.base + '</code>. That number is m. Every character is locked on its own.' : 'The message number is <code>m = ' + u.base + '</code>. It must be smaller than n.'));
+      }
+      case 'pow': {
+        const u = S.units[st.u], [k, q, intro, over] = powPos(st, p);
+        if (intro) return T('Square and multiply', 'Computing <code>' + u.base + '<sup>' + S.exp + '</sup> mod ' + S.n + '</code> directly would give a gigantic number. Instead we walk through the bits of the exponent and reduce mod n after every step, so the numbers stay small. Start with <code>r = 1</code>.');
+        if (over) return T('Finished', 'The last value of r is the answer: <code>' + u.out + '</code>.');
+        const s = u.tr.steps[k];
+        return T('Bit ' + (k + 1) + ' of ' + st.B + ' is ' + s.bit, 'Square r: <code>' + s.r0 + '&sup2; mod ' + S.n + ' = ' + s.sq + '</code>.' + (s.bit === '1' ? ' The bit is 1, so multiply by the base: <code>' + s.sq + ' &times; ' + u.base + ' mod ' + S.n + ' = ' + s.mul + '</code>.' : ' The bit is 0, so no multiplication.'));
+      }
+      case 'uout': {
+        const u = S.units[st.u];
+        return T('Result', dec ? '<code>m = ' + u.out + '</code>' + (S.fmt === 'txt' ? ', which is the character <code>' + u.outLabel + '</code>.' : '.') : '<code>c = ' + u.out + '</code> is the encrypted value of <code>' + u.inLabel + '</code>.' + (u.out === u.base ? ' Here c equals m: some values (like 0, 1 and n&minus;1) are unchanged by RSA.' : ''));
+      }
+      default: return T(dec ? 'Done &middot; Decrypted' : 'Done &middot; Encrypted', S.total > MAXU ? 'Only the first ' + MAXU + ' units were animated. The result box on the left has all ' + S.total + '.' : 'Every unit went through the same steps.');
+    }
+  }
+
+  function strip(st) { // IN / OUT chips for the units
+    const U = Math.min(S.units.length, MAXU), w = Math.min(84, (500 - (U - 1) * 6) / U), x0 = 276 - (U * w + (U - 1) * 6) / 2;
+    lab(x0, 14, S.mode === 'enc' ? 'MESSAGE' : 'CIPHERTEXT', 'start'); lab(x0, 62, 'RESULT', 'start');
+    for (let i = 0; i < U; i++) {
+      const u = S.units[i], x = x0 + i * (w + 6), cur = i === st.u, done = i < st.u || (i === st.u && st.type === 'uout');
+      box(x, 22, w, 26, { rx: 6, fill: cur ? 'rgba(246,241,232,.18)' : 'rgba(255,255,255,.06)', stroke: cur ? CRM : '#5a5c6b' });
+      txt(x + w / 2, 35.5, u.inLabel, { 'font-size': fs(u.inLabel, 15, w - 8), fill: cur ? CRM : '#aeb0bb' });
+      box(x, 70, w, 26, { rx: 6, fill: done ? 'rgba(227,160,84,.18)' : 'rgba(255,255,255,.03)', stroke: done ? ORG : 'rgba(255,255,255,.1)' });
+      if (done) txt(x + w / 2, 83.5, u.outLabel, { 'font-size': fs(u.outLabel, 15, w - 8), fill: ORG });
+    }
+    if (S.total > U) el('text', { x: 548, y: 35, 'text-anchor': 'end', fill: MUTE, 'font-size': 11, 'font-family': SANS }, stage, '+' + (S.total - U) + ' more');
+  }
+
+  function rectPQ(p, aP, aQ) { // area model of p x q
+    const mx = Math.max(Number(S.p), Number(S.q)), w = Math.max(34, 230 * Number(S.p) / mx), h = Math.max(34, 230 * Number(S.q) / mx);
+    return { w: w * aP, h: h * aQ, W: w, H: h, x: 276 - w / 2, y: 120 };
+  }
+
+  function drawStage(st, p) {
+    const fade = (lo, w) => clamp((p - lo) / (w || .1));
+    const dec = S.mode === 'dec';
+    switch (st.type) {
+      case 'primes': {
+        lab(276, 36, 'TWO SECRET PRIMES');
+        [['p', S.p, 30, ORG], ['q', S.q, 292, BLU]].forEach(([nm, v, x, col], i) => {
+          const o = fade(i * .2, .2), s = v.toString();
+          box(x, 100, 230, 120, { rx: 14, fill: 'rgba(255,255,255,.07)', stroke: col, opacity: o });
+          el('text', { x: x + 22, y: 126, fill: col, 'font-size': 20, 'font-weight': 700, 'font-family': SANS, opacity: o }, stage, nm);
+          txt(x + 115, 168, s, { 'font-size': fs(s, 40, 200), fill: CRM, opacity: o });
+          const b = fade(.55 + i * .1, .15);
+          box(x + 70, 190, 90, 22, { rx: 11, fill: 'rgba(159,214,168,.18)', stroke: GRN, opacity: b });
+          txt(x + 115, 201.5, 'prime ✓', { 'font-size': 12.5, fill: GRN, opacity: b, 'font-family': SANS, 'font-weight': 700 });
+        });
+        txt(276, 300, 'A prime is divisible only by 1 and itself.', { 'font-size': 15, fill: '#c4c6d1', opacity: fade(.7, .2), 'font-family': SANS });
+        txt(276, 330, 'They must stay secret.', { 'font-size': 15, fill: '#c4c6d1', opacity: fade(.8, .2), 'font-family': SANS });
+        break;
+      }
+      case 'n': case 'phi': {
+        const isN = st.type === 'n';
+        lab(276, 36, isN ? 'n = p × q' : 'φ = (p − 1) × (q − 1)');
+        const a = rectPQ(p, ease(fade(.05, .3)), ease(fade(.3, .3))), x = a.x, y = a.y;
+        el('rect', { x, y, width: a.w, height: a.h, fill: isN ? 'rgba(227,160,84,.3)' : 'rgba(255,255,255,.1)', stroke: ORG, 'stroke-width': 2 }, stage);
+        const sp = Number(S.p), sq = Number(S.q);
+        if (!isN) {
+          const tw = Math.max(12, a.W / sp), th = Math.max(12, a.H / sq), o = ease(fade(.25, .3));
+          el('rect', { x, y, width: a.W - tw * o, height: a.H - th * o, fill: 'rgba(227,160,84,.34)' }, stage);
+          el('rect', { x: x + a.W - tw * o, y, width: tw * o, height: a.H, fill: 'rgba(174,176,187,.6)' }, stage);
+          el('rect', { x, y: y + a.H - th * o, width: a.W, height: th * o, fill: 'rgba(174,176,187,.6)' }, stage);
+          el('rect', { x, y, width: a.W, height: a.H, fill: 'none', stroke: ORG, 'stroke-width': 2 }, stage);
+          txt(276, y + a.H + 62, 'grey = one column and one row removed', { 'font-size': 13.5, fill: '#aeb0bb', opacity: o, 'font-family': SANS });
+        }
+        el('text', { x: 276, y: y - 10, 'text-anchor': 'middle', fill: ORG, 'font-size': 15, 'font-weight': 700, 'font-family': SANS, opacity: fade(.2, .1) }, stage, 'p = ' + S.p);
+        el('text', { x: x + a.W + 12, y: y + a.H / 2, fill: BLU, 'font-size': 15, 'font-weight': 700, 'font-family': SANS, opacity: fade(.4, .1), 'dominant-baseline': 'central' }, stage, 'q = ' + S.q);
+        const eq = isN ? S.p + ' × ' + S.q + ' = ' + S.n : '(' + (S.p - 1n) + ') × (' + (S.q - 1n) + ') = ' + S.phi;
+        txt(276, y + a.H + 30, eq, { 'font-size': fs(eq, 24, 500), fill: CRM, opacity: fade(.6, .2) });
+        break;
+      }
+      case 'e': {
+        lab(276, 36, 'PUBLIC EXPONENT e');
+        txt(276, 86, 'e = ' + S.e, { 'font-size': fs(S.e, 40, 400), fill: ORG });
+        lab(276, 130, 'IS gcd(e, φ) = 1 ?  EUCLID’S ALGORITHM');
+        const L = S.ecl.lines, shown = L.length > 6 ? L.slice(0, 5).concat([null, L[L.length - 1]]) : L, rows = shown.length;
+        shown.forEach((ln, i) => {
+          const o = fade(.08 + i / (rows + 1) * .7, .1), y = 166 + i * 38;
+          if (!ln) { txt(276, y, '⋮', { 'font-size': 20, fill: '#aeb0bb', opacity: o }); return; }
+          const s = ln[0] + ' = ' + ln[1] + ' × ' + ln[2] + ' + ' + ln[3];
+          txt(276, y, s, { 'font-size': fs(s, 20, 500), fill: ln[3] === 0n ? ORG : CRM, opacity: o });
+        });
+        const yy = 166 + rows * 38 + 12, o2 = fade(.85, .12);
+        box(110, yy, 332, 38, { rx: 19, fill: 'rgba(159,214,168,.16)', stroke: GRN, opacity: o2 });
+        txt(276, yy + 19.5, 'gcd = 1  ✓  e has an inverse', { 'font-size': 16, fill: GRN, opacity: o2, 'font-family': SANS, 'font-weight': 700 });
+        break;
+      }
+      case 'd': {
+        lab(276, 36, 'PRIVATE EXPONENT d');
+        txt(276, 86, 'd = e⁻¹ mod φ', { 'font-size': 26, fill: CRM });
+        const ed = S.e * S.d, k = (ed - 1n) / S.phi;
+        const lines = [['e × d = ' + S.e + ' × ' + S.d + ' = ' + ed, CRM], [ed + ' = ' + k + ' × ' + S.phi + ' + 1', CRM], ['e × d mod φ = 1  ✓', GRN]];
+        lines.forEach(([s, c], i) => txt(276, 160 + i * 46, s, { 'font-size': fs(s, 22, 510), fill: c, opacity: fade(.1 + i * .22, .15) }));
+        const o = fade(.75, .2);
+        box(126, 330, 300, 90, { rx: 14, fill: 'rgba(143,184,222,.12)', stroke: BLU, opacity: o });
+        el('text', { x: 148, y: 356, fill: BLU, 'font-size': 14, 'font-weight': 700, 'font-family': SANS, opacity: o }, stage, 'd');
+        txt(276, 388, String(S.d), { 'font-size': fs(S.d, 36, 260), fill: BLU, opacity: o });
+        break;
+      }
+      case 'cards': {
+        lab(276, 36, 'YOUR KEY PAIR');
+        [['PUBLIC KEY', 'share with everyone', ORG, 26, 'n = ' + S.n, 'e = ' + S.e, dec ? .4 : 1], ['PRIVATE KEY', 'keep secret', BLU, 288, 'n = ' + S.n, 'd = ' + S.d, dec ? 1 : .4]].forEach(([title, sub, col, x, l1, l2, hi], i) => {
+          const o = fade(i * .25, .25);
+          box(x, 90, 238, 210, { rx: 16, fill: 'rgba(255,255,255,.07)', stroke: col, 'stroke-width': hi === 1 ? 3 : 1.2, opacity: o * (.55 + hi * .45) });
+          const g = el('g', { opacity: o * (.55 + hi * .45) }, stage);
+          el('circle', { cx: x + 42, cy: 130, r: 12, fill: 'none', stroke: col, 'stroke-width': 3 }, g);
+          el('path', { d: `M${x + 54} 130 h34 m-8 0 v10 m-10 -10 v8`, stroke: col, 'stroke-width': 3, fill: 'none', 'stroke-linecap': 'round' }, g);
+          el('text', { x: x + 119, y: 176, 'text-anchor': 'middle', fill: col, 'font-size': 13.5, 'font-weight': 800, 'font-family': SANS, 'letter-spacing': '.14em' }, g, title);
+          el('text', { x: x + 119, y: 196, 'text-anchor': 'middle', fill: '#aeb0bb', 'font-size': 12, 'font-family': SANS }, g, sub);
+          [l1, l2].forEach((s, j) => el('text', { x: x + 119, y: 238 + j * 32, 'text-anchor': 'middle', 'dominant-baseline': 'central', fill: CRM, 'font-size': fs(s, 20, 210), 'font-family': MONO }, g, s));
+        });
+        txt(276, 350, dec ? 'Decrypting uses the private key d.' : 'Encrypting uses the public key (n, e).', { 'font-size': 15, fill: '#c4c6d1', opacity: fade(.7, .2), 'font-family': SANS });
+        break;
+      }
+      case 'uin': {
+        strip(st);
+        const u = S.units[st.u], e1 = ease(fade(0, .25));
+        lab(276, 132, 'UNIT ' + (st.u + 1));
+        box(236, 146, 80, 80, { rx: 14, fill: 'rgba(246,241,232,.14)', stroke: CRM, opacity: e1 });
+        txt(276, 187, u.inLabel, { 'font-size': fs(u.inLabel, 46, 70), fill: CRM, opacity: e1 });
+        const o2 = fade(.3, .2);
+        const nm = dec ? 'c = ' + u.base : (S.fmt === 'txt' ? 'm = code of “' + u.inLabel + '” = ' + u.base : 'm = ' + u.base);
+        txt(276, 266, nm, { 'font-size': fs(nm, 22, 500), fill: ORG, opacity: o2 });
+        const sym = dec ? 'm = c ^ d  mod n' : 'c = m ^ e  mod n', o3 = fade(.5, .2);
+        txt(276, 330, sym, { 'font-size': 26, fill: CRM, opacity: o3 });
+        const num = (dec ? 'm' : 'c') + ' = ' + u.base + ' ^ ' + S.exp + ' mod ' + S.n;
+        txt(276, 380, num, { 'font-size': fs(num, 22, 510), fill: dec ? BLU : ORG, opacity: fade(.7, .2) });
+        break;
+      }
+      case 'pow': {
+        strip(st);
+        const u = S.units[st.u], [k, q, intro, over] = powPos(st, p), B = st.B, steps = u.tr.steps;
+        const head = u.base + ' ^ ' + S.exp + ' mod ' + S.n;
+        txt(276, 124, head, { 'font-size': fs(head, 22, 510), fill: dec ? BLU : ORG });
+        lab(276, 152, dec ? 'EXPONENT d IN BINARY' : 'EXPONENT e IN BINARY');
+        const bs = Math.min(26, 500 / B - 2), gap = 2, x0 = 276 - (B * (bs + gap) - gap) / 2;
+        for (let i = 0; i < B; i++) {
+          const cur = !intro && !over && i === k, done = (!intro && i < k) || over;
+          el('rect', { x: x0 + i * (bs + gap), y: 160, width: bs, height: bs, rx: Math.min(5, bs / 4), fill: cur ? CRM : done ? 'rgba(227,160,84,.4)' : 'rgba(255,255,255,.08)', stroke: cur ? CRM : 'none' }, stage);
+          if (bs >= 13) el('text', { x: x0 + i * (bs + gap) + bs / 2, y: 160 + bs / 2 + 1, 'text-anchor': 'middle', 'dominant-baseline': 'central', fill: cur ? '#1a1209' : done ? CRM : '#8d8f9b', 'font-size': Math.min(15, bs * .6), 'font-family': MONO }, stage, u.tr.bits[i]);
+        }
+        // register r
+        const cur = over ? steps[B - 1].r : intro ? 1n : (q < .5 ? steps[k].r0 : (steps[k].bit === '1' && q >= .75 ? steps[k].mul : steps[k].sq));
+        const prevShown = intro ? 1n : steps[k].r0;
+        const shownR = over ? u.out : (intro ? 1n : (q < .45 ? prevShown : (steps[k].bit === '1' && q >= .8 ? steps[k].mul : steps[k].sq)));
+        lab(276, 224, 'r  (RESULT SO FAR)');
+        box(126, 234, 300, 56, { rx: 12, fill: 'rgba(227,160,84,.12)', stroke: ORG });
+        const pop = 1 + .12 * Math.sin(Math.PI * clamp((q * 4) % 1));
+        el('text', { x: 276, y: 263, 'text-anchor': 'middle', 'dominant-baseline': 'central', fill: ORG, 'font-size': fs(shownR, 28, 270) * (intro || over ? 1 : pop), 'font-family': MONO }, stage, String(shownR));
+        // table
+        const fsz = Math.max(8.5, Math.min(14, 14 - Math.max(0, S.n.toString().length - 6) * .5));
+        lab(40, 322, 'BIT', 'start'); lab(196, 322, 'SQUARE  r² mod n'); lab(424, 322, 'MULTIPLY  × m mod n');
+        el('line', { x1: 30, y1: 330, x2: 522, y2: 330, stroke: '#5a5c6b' }, stage);
+        const upto = intro ? -1 : (over ? B - 1 : k), RH = 24, vis = 8, off = Math.max(0, upto - (vis - 1));
+        for (let i = 0; i <= upto; i++) {
+          const y = 346 + (i - off) * RH; if (y < 340) continue;
+          const sI = steps[i], act = !over && i === k, o = act ? 1 : .8;
+          const f = act ? clamp((q - .05) / .3) : 1, f2 = act ? clamp((q - .5) / .3) : 1;
+          el('text', { x: 40, y, 'dominant-baseline': 'central', fill: act ? CRM : '#aeb0bb', 'font-size': 13, 'font-family': MONO, opacity: o }, stage, (i + 1) + ': ' + sI.bit);
+          el('text', { x: 196, y, 'text-anchor': 'middle', 'dominant-baseline': 'central', fill: CRM, 'font-size': fsz, 'font-family': MONO, opacity: o * f }, stage, sI.r0 + ' → ' + sI.sq);
+          el('text', { x: 424, y, 'text-anchor': 'middle', 'dominant-baseline': 'central', fill: sI.bit === '1' ? ORG : '#6d7080', 'font-size': fsz, 'font-family': MONO, opacity: o * f2 }, stage, sI.bit === '1' ? sI.sq + ' → ' + sI.mul : '—  bit is 0');
+        }
+        break;
+      }
+      case 'uout': {
+        strip(st);
+        const u = S.units[st.u], e1 = ease(fade(0, .3));
+        lab(276, 140, 'UNIT ' + (st.u + 1) + ' RESULT');
+        const sym = (dec ? 'm = ' : 'c = ') + u.out;
+        txt(276, 200, sym, { 'font-size': fs(sym, 44, 500), fill: ORG, opacity: e1 });
+        if (dec && S.fmt === 'txt') {
+          box(236, 250, 80, 80, { rx: 14, fill: 'rgba(227,160,84,.16)', stroke: ORG, opacity: fade(.4, .3) });
+          txt(276, 291, u.outLabel, { 'font-size': 46, fill: ORG, opacity: fade(.4, .3) });
+          lab(276, 358, 'THE CHARACTER WITH THIS CODE', 'middle', fade(.5, .3));
+        } else if (!dec && u.out === u.base) {
+          txt(276, 270, 'c equals m: a value RSA leaves unchanged', { 'font-size': 15, fill: '#c4c6d1', opacity: fade(.4, .3), 'font-family': SANS });
+        } else {
+          txt(276, 262, (dec ? 'back to ' : 'locked: ') + u.inLabel + '  →  ' + short(u.out.toString(), 14), { 'font-size': 16, fill: '#c4c6d1', opacity: fade(.4, .3) });
+        }
+        break;
+      }
+      default: {
+        lab(276, 40, dec ? 'DECRYPTED' : 'ENCRYPTED');
+        const s = S.outText, lines = []; const per = S.mode === 'enc' ? 46 : 30;
+        if (S.mode === 'enc') { let cur = ''; S.allOut.forEach(v => { const w = v.toString(); if ((cur + ' ' + w).length > per && cur) { lines.push(cur); cur = w; } else cur = cur ? cur + ' ' + w : w; }); if (cur) lines.push(cur); }
+        else for (let i = 0; i < s.length; i += per) lines.push(s.slice(i, i + per));
+        const show = lines.slice(0, 7);
+        show.forEach((l, i) => txt(276, 120 + i * 40, l, { 'font-size': fs(l, 24, 520), fill: ORG, opacity: fade(i * .08, .2) }));
+        if (lines.length > 7) txt(276, 120 + 7 * 40, '…', { 'font-size': 24, fill: '#aeb0bb' });
+      }
+    }
+  }
+
+  function render() {
+    if (!S) return;
+    stage.innerHTML = '';
+    const [st, p] = stageAt(t);
+    drawStage(st, p);
+    const dy = { primes: 90, n: 40, phi: 40, e: 50, d: 40, cards: 60, uin: 40, uout: 70, done: 80 }[st.type];
+    if (dy) { const g = el('g', { transform: 'translate(0 ' + dy + ')' }); while (stage.firstChild) g.appendChild(stage.firstChild); stage.appendChild(g); }
+    const cap = caption(st, p);
+    if (cap !== lastCap) { lastCap = cap; $('#rNote').innerHTML = cap; }
+    $('#rScrub').value = Math.round(t / S.T * 1000);
+    $('#rTime').textContent = fmtT(t) + ' / ' + fmtT(S.T);
+    $('#rPlay').textContent = playing ? 'Pause' : (t >= S.T ? 'Replay' : 'Play');
+  }
+  function jump(dir) {
+    if (!S) return;
+    playing = false;
+    const idx = stageAt(t)[2], st = S.stages[idx];
+    if (dir > 0) t = idx + 1 < S.stages.length ? S.stages[idx + 1].start + 0.001 : S.T;
+    else t = (t - st.start > 0.6 || idx === 0) ? st.start + 0.001 : S.stages[idx - 1].start + 0.001;
+    render();
+  }
+  function loop(ts) {
+    if (playing && S && !root.hidden) {
+      if (lastTs) t += (ts - lastTs) / 1000 * speed;
+      lastTs = ts;
+      if (t >= S.T) { t = S.T; playing = false; }
+      render();
+    } else lastTs = 0;
+    requestAnimationFrame(loop);
+  }
+  const restart = () => { t = 0; playing = true; lastTs = 0; render(); };
+  const changed = () => { plan(); restart(); };
+  const later = () => { plan(); clearTimeout(timer); timer = setTimeout(restart, 350); };
+  ['#rP', '#rQ', '#rE', '#rText'].forEach(id => $(id).addEventListener('input', later));
+
+  function labels() {
+    $('#rTextLbl').textContent = mode === 'dec' ? (fmt === 'txt' ? 'Ciphertext (numbers separated by spaces)' : 'Ciphertext (one number)') : (fmt === 'txt' ? 'Message (each character is locked on its own)' : 'Message (a number smaller than n)');
+  }
+  function setMode(m) {
+    const prev = S ? S.outText : null, was = mode;
+    mode = m;
+    $('#rEnc').setAttribute('aria-pressed', m === 'enc'); $('#rDec').setAttribute('aria-pressed', m === 'dec');
+    if (prev !== null && was !== m) $('#rText').value = prev;
+    labels(); changed();
+  }
+  function setFmt(f) {
+    fmt = f;
+    $('#rTxt').setAttribute('aria-pressed', f === 'txt'); $('#rNum').setAttribute('aria-pressed', f === 'num');
+    if (mode === 'enc') $('#rText').value = f === 'txt' ? 'Hello!' : '65';
+    labels(); changed();
+  }
+  $('#rEnc').addEventListener('click', () => setMode('enc'));
+  $('#rDec').addEventListener('click', () => setMode('dec'));
+  $('#rTxt').addEventListener('click', () => setFmt('txt'));
+  $('#rNum').addEventListener('click', () => setFmt('num'));
+  $('#rPlay').addEventListener('click', () => {
+    if (!S) return;
+    if (playing) playing = false; else { if (t >= S.T) { restart(); return; } playing = true; lastTs = 0; }
+    render();
+  });
+  $('#rReplay').addEventListener('click', () => { if (S) restart(); });
+  $('#rPrev').addEventListener('click', () => jump(-1));
+  $('#rNext').addEventListener('click', () => jump(1));
+  root.querySelectorAll('.speed button').forEach(b => b.addEventListener('click', () => {
+    speed = parseFloat(b.dataset.s);
+    root.querySelectorAll('.speed button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  }));
+  $('#rScrub').addEventListener('input', e => { if (!S) return; playing = false; t = S.T * (e.target.value / 1000); render(); });
+  $('#rCopy').addEventListener('click', async () => {
+    const r = $('#rResult'); if (r.classList.contains('empty')) return;
+    const btn = $('#rCopy'); let ok = false;
+    try { await navigator.clipboard.writeText(r.textContent); ok = true; } catch (e) {
+      try { const range = document.createRange(); range.selectNodeContents(r); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(range); ok = document.execCommand && document.execCommand('copy'); } catch (e2) {}
+    }
+    btn.textContent = ok ? 'Copied' : 'Select and copy';
+    setTimeout(() => btn.textContent = 'Copy', 1400);
+  });
+  window.addEventListener('algochange', e => { if (e.detail === 'rsa') changed(); else playing = false; });
+  window.__rsa = { powmod, modinv, isPrime };
+  plan(); restart();
+  requestAnimationFrame(loop);
+})();
+</script>
+<script>
+(() => {
+  const root = document.querySelector('#tool-hill');
+  const $ = s => root.querySelector(s);
+  const NS = 'http://www.w3.org/2000/svg';
+  const stage = $('#hStage');
+  const ORG = '#e3a054', CRM = '#f6f1e8', BLU = '#8fb8de', GRN = '#9fd6a8';
+  const MONO = "'Special Elite','Courier New',monospace";
+  const mod = (a, m = 26) => ((a % m) + m) % m;
+  const gcd = (a, b) => b ? gcd(b, a % b) : Math.abs(a);
+
+  /* ---------- maths ---------- */
+  function det(M) {
+    const n = M.length;
+    if (n === 2) return M[0][0] * M[1][1] - M[0][1] * M[1][0];
+    return M[0][0] * (M[1][1] * M[2][2] - M[1][2] * M[2][1]) - M[0][1] * (M[1][0] * M[2][2] - M[1][2] * M[2][0]) + M[0][2] * (M[1][0] * M[2][1] - M[1][1] * M[2][0]);
+  }
+  function adj(M) {
+    const n = M.length;
+    if (n === 2) return [[M[1][1], -M[0][1]], [-M[1][0], M[0][0]]];
+    const A = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) {
+      const r = [0, 1, 2].filter(x => x !== i), c = [0, 1, 2].filter(x => x !== j);
+      const minor = M[r[0]][c[0]] * M[r[1]][c[1]] - M[r[0]][c[1]] * M[r[1]][c[0]];
+      A[j][i] = ((i + j) % 2 ? -1 : 1) * minor;
+    }
+    return A;
+  }
+  function inverse(M) {
+    const d = mod(det(M)); let di = 0;
+    for (let k = 1; k < 26; k++) if ((d * k) % 26 === 1) di = k;
+    if (!di) return null;
+    return { di, inv: adj(M).map(r => r.map(v => mod(v * di))) };
+  }
+  const mulVec = (M, v) => M.map(r => r.reduce((s, m, j) => s + m * v[j], 0));
+  function hill(text, M) { // text: array of numbers, length multiple of n
+    const n = M.length, out = [];
+    for (let i = 0; i < text.length; i += n) out.push(...mulVec(M, text.slice(i, i + n)).map(x => mod(x)));
+    return out;
+  }
+  const L = x => String.fromCharCode(65 + x);
+  const letters = s => s.toUpperCase().replace(/[^A-Z]/g, '');
+
+  /* ---------- state ---------- */
+  let n = 2, mode = 'enc', S = null, t = 0, playing = true, speed = 1, lastTs = 0, timer = 0, lastCap = '';
+  let K = [[3, 3], [2, 5]];
+
+  function buildMatrixInputs() {
+    const box = $('#hMat'); box.innerHTML = '';
+    box.style.gridTemplateColumns = 'repeat(' + n + ', 1fr)';
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+      const inp = document.createElement('input');
+      inp.type = 'text'; inp.inputMode = 'numeric'; inp.autocomplete = 'off'; inp.value = K[i][j];
+      inp.setAttribute('aria-label', 'Key row ' + (i + 1) + ' column ' + (j + 1));
+      inp.addEventListener('input', () => { later(); });
+      inp.dataset.i = i; inp.dataset.j = j;
+      box.appendChild(inp);
+    }
+  }
+  function readMatrix() {
+    const ins = $('#hMat').querySelectorAll('input'), M = [];
+    for (let i = 0; i < n; i++) M.push([]);
+    let ok = true;
+    ins.forEach(inp => {
+      const v = inp.value.trim();
+      if (!/^\d{1,3}$/.test(v) || +v > 25) ok = false;
+      M[+inp.dataset.i][+inp.dataset.j] = /^\d+$/.test(v) ? +v : 0;
+    });
+    return { ok, M };
+  }
+
+  function plan() {
+    const { ok, M } = readMatrix();
+    const km = $('#hKeymsg'), tm = $('#hTextmsg'), r = $('#hResult');
+    km.className = 'hint'; tm.className = 'hint'; r.classList.remove('empty');
+    const fail = (msg, where) => { S = null; r.classList.add('empty'); r.textContent = 'The result appears here.'; $('#hStat').textContent = ''; stage.innerHTML = ''; $('#hNote').textContent = ''; $('#hTime').textContent = '0:00 / 0:00'; where.textContent = msg; where.className = 'hint err'; };
+    if (!ok) return fail('Every key number must be a whole number from 0 to 25.', km);
+    K = M;
+    const d = det(M), dm = mod(d);
+    if (gcd(dm, 26) !== 1) return fail('This key cannot be reversed: its determinant is ' + d + ' (' + dm + ' mod 26), which shares a factor with 26. Try another matrix.', km);
+    const inv = inverse(M);
+    km.textContent = 'Determinant = ' + d + ' (' + dm + ' mod 26). It has no common factor with 26, so this key works.';
+    let raw = letters($('#hText').value);
+    if (!raw.length) return fail('Type some letters (A to Z).', tm);
+    let pad = 0, ignored = 0;
+    if (mode === 'enc') { while (raw.length % n) { raw += 'X'; pad++; } }
+    else { ignored = raw.length % n; if (ignored) raw = raw.slice(0, raw.length - ignored); if (!raw.length) return fail('Encrypted text needs at least ' + n + ' letters.', tm); }
+    tm.textContent = mode === 'enc' ? (pad ? 'Added ' + pad + ' X to fill the last block.' : '') : (ignored ? 'Ciphertext length must be a multiple of ' + n + ', so the last ' + ignored + ' letter(s) are ignored.' : '');
+    const A = mode === 'enc' ? M : inv.inv;
+    const nums = [...raw].map(c => c.charCodeAt(0) - 65);
+    const blocks = [];
+    for (let i = 0; i < nums.length; i += n) {
+      const vec = nums.slice(i, i + n), rawv = mulVec(A, vec), res = rawv.map(x => mod(x));
+      blocks.push({ vec, raw: rawv, res });
+    }
+    const out = blocks.flatMap(b => b.res).map(L).join('');
+    S = { n, A, K: M, inv, d, dm, text: raw, blocks, out, dec: mode === 'dec' };
+    r.textContent = out.replace(new RegExp('(.{' + n + '})(?=.)', 'g'), '$1 ');
+    $('#hStat').textContent = blocks.length + ' block' + (blocks.length > 1 ? 's' : '') + ' of ' + n + ' letters.';
+    buildStages();
+  }
+
+  function buildStages() {
+    const st = []; let c = 0;
+    const add = (type, dur, extra) => { st.push(Object.assign({ type, start: c, end: c + dur }, extra)); c += dur; };
+    add('key', 9);
+    S.blocks.forEach((b, i) => { [['vec', .2], ['mul', .4], ['mod', .2], ['out', .2]].forEach(([ty, f]) => add(ty, f * 8, { b: i })); });
+    add('done', 5);
+    S.stages = st; S.T = c;
+  }
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  function stageAt(tt) {
+    const st = S.stages;
+    for (let i = 0; i < st.length; i++) if (tt < st[i].end) return [st[i], clamp((tt - st[i].start) / (st[i].end - st[i].start), 0, 1), i];
+    return [st[st.length - 1], 1, st.length - 1];
+  }
+
+  /* ---------- drawing ---------- */
+  const el = (tag, attrs, parent, txt) => {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs || {}) e.setAttribute(k, attrs[k]);
+    if (txt !== undefined) e.textContent = txt;
+    if (parent) parent.appendChild(e);
+    return e;
+  };
+  const fmtT = s => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+  const txt = (x, y, s, o) => el('text', Object.assign({ x, y, 'text-anchor': 'middle', 'dominant-baseline': 'central', fill: '#f6f1e8', 'font-size': 24, 'font-family': MONO }, o || {}), stage, s);
+  const lab = (x, y, s, anchor) => el('text', { x, y, class: 'lab2', 'text-anchor': anchor || 'start' }, stage, s);
+  // number matrix / column with square brackets; vals is array of rows
+  function grid(vals, x, y, cw, ch, o) {
+    o = o || {};
+    const rows = vals.length, cols = vals[0].length, w = cols * cw, h = rows * ch;
+    const g = el('g', { opacity: o.op === undefined ? 1 : o.op }, stage);
+    const br = (bx, dir) => el('path', { d: 'M' + (bx + dir * 8) + ',' + (y - 4) + ' L' + bx + ',' + (y - 4) + ' L' + bx + ',' + (y + h + 4) + ' L' + (bx + dir * 8) + ',' + (y + h + 4), fill: 'none', stroke: '#c4c6d1', 'stroke-width': 2 }, g);
+    br(x - 4, 1); br(x + w + 4, -1);
+    if (o.hlRow !== undefined) el('rect', { x: x - 2, y: y + o.hlRow * ch + 2, width: w + 4, height: ch - 4, rx: 5, fill: 'rgba(227,160,84,.28)' }, g);
+    vals.forEach((r, i) => r.forEach((v, j) => {
+      if (v === null) return;
+      el('text', { x: x + j * cw + cw / 2, y: y + i * ch + ch / 2 + 1, 'text-anchor': 'middle', 'dominant-baseline': 'central', fill: (o.color && o.color(i, j)) || '#f6f1e8', 'font-size': o.font || 24, 'font-family': MONO }, g, String(v));
+    }));
+    return { w, h };
+  }
+  function strip(y, label, arr, from, cur, nShown, doneUpTo) {
+    // arr = letters; shows window of up to 14, highlighting [cur, cur+n)
+    const MAXC = 14, cwid = 34, total = arr.length;
+    let s0 = 0; if (total > MAXC) s0 = clamp(cur - 4, 0, total - MAXC);
+    const shown = arr.slice(s0, s0 + MAXC), x0 = (552 - shown.length * cwid) / 2;
+    lab(x0, y - 8, label + (total > MAXC ? '  (' + (s0 + 1) + ' to ' + (s0 + shown.length) + ' of ' + total + ')' : ''));
+    shown.forEach((ch2, k) => {
+      const idx = s0 + k, on = cur !== null && idx >= cur && idx < cur + S.n, past = doneUpTo !== undefined && idx < doneUpTo;
+      el('rect', { x: x0 + k * cwid + 1.5, y, width: cwid - 3, height: 38, rx: 4, fill: on ? ORG : past ? 'rgba(227,160,84,.22)' : 'rgba(255,255,255,.09)' }, stage);
+      txt(x0 + k * cwid + cwid / 2, y + 20, ch2, { fill: on ? '#1a1209' : '#f6f1e8', 'font-size': 22 });
+      txt(x0 + k * cwid + cwid / 2, y + 50, String(ch2.charCodeAt(0) - 65), { fill: '#8d8f9b', 'font-size': 12 });
+    });
+  }
+
+  function drawStage(st, p, nn) {
+    const A = S.A, fade = (lo, w) => clamp((p - lo) / (w || .12), 0, 1);
+    if (st.type === 'key') {
+      const Wm = nn * 48, h = nn * 40;
+      const lx = S.dec ? 40 : (552 - Wm) / 2;
+      lab(lx, 46, 'KEY MATRIX K');
+      grid(S.K, lx, 56, 48, 40);
+      const y1 = 56 + h + 44;
+      const dstr = nn === 2 ? S.K[0][0] + '×' + S.K[1][1] + ' − ' + S.K[0][1] + '×' + S.K[1][0] + ' = ' + S.d : 'det K = ' + S.d;
+      txt(276, y1, dstr, { 'font-size': 21, opacity: fade(.2) });
+      txt(276, y1 + 32, S.d !== S.dm ? 'det mod 26 = ' + S.dm : '', { 'font-size': 19, opacity: fade(.3), fill: '#c4c6d1' });
+      txt(276, y1 + 66, 'gcd(' + S.dm + ', 26) = 1  ✓ can be reversed', { 'font-size': 19, opacity: fade(.4), fill: GRN });
+      if (S.dec) {
+        const rx = 552 - 40 - Wm;
+        txt(276, 56 + h / 2, '→', { 'font-size': 26, opacity: fade(.55), fill: '#aeb0bb' });
+        el('text', { x: rx, y: 48, class: 'lab2', opacity: fade(.55) }, stage, 'INVERSE K⁻¹ (mod 26)');
+        grid(S.inv.inv, rx, 56, 48, 40, { op: fade(.55), color: () => BLU });
+        txt(276, y1 + 108, 'det⁻¹ = ' + S.inv.di + '  (' + S.dm + ' × ' + S.inv.di + ' = ' + (S.dm * S.inv.di) + ' = 1 mod 26)', { 'font-size': 19, opacity: fade(.65), fill: BLU });
+      }
+      return;
+    }
+    if (st.type === 'done') {
+      strip(60, S.dec ? 'ENCRYPTED TEXT' : 'YOUR TEXT', [...S.text], 0, null);
+      txt(276, 170, '↓  ' + (S.dec ? 'K⁻¹' : 'K') + ' × each block  (mod 26)', { 'font-size': 20, fill: '#aeb0bb' });
+      strip(210, S.dec ? 'DECRYPTED TEXT' : 'ENCRYPTED TEXT', [...S.out], 0, null);
+      return;
+    }
+    // block stages
+    const b = S.blocks[st.b], bs = st.b * nn;
+    const outDone = st.b * nn + (st.type === 'out' ? nn : 0);
+    strip(20, S.dec ? 'ENCRYPTED TEXT' : 'YOUR TEXT', [...S.text], 0, bs, S.n, bs);
+    // equation
+    const cw = nn === 2 ? 56 : 48, ch = nn === 2 ? 46 : 40, Wm = nn * cw, h = nn * ch, y = nn === 2 ? 118 : 112;
+    const gx = 38, lw = 30, rw = nn === 2 ? 70 : 62, tot = Wm + gx + cw + lw + gx + rw + (nn === 2 ? 74 : 66) + cw + lw;
+    let x = (552 - tot) / 2;
+    const xm = x, xv = xm + Wm + gx, xe = xv + cw + lw, xr = xe + gx, xs = xr + rw, xr2 = xs + (nn === 2 ? 74 : 66);
+    lab(xm, y - 12, (S.dec ? 'K\u207b\u00b9' : 'K'));
+    const hlRow = st.type === 'mul' ? Math.min(nn - 1, Math.floor(p * nn)) : undefined;
+    grid(A, xm, y, cw, ch, { hlRow, color: () => S.dec ? BLU : CRM, font: 26 });
+    txt(xm + Wm + gx / 2, y + h / 2, '\u00d7', { 'font-size': 28, fill: '#aeb0bb' });
+    grid(b.vec.map(v => [v]), xv, y, cw, ch, { color: () => ORG, hlRow, font: 26 });
+    b.vec.forEach((v, i) => txt(xv + cw + 18, y + i * ch + ch / 2 + 1, L(v), { 'font-size': 20, fill: ORG }));
+    txt(xe + gx / 2 - 2, y + h / 2, '=', { 'font-size': 28, fill: '#aeb0bb' });
+    const showRaw = st.type === 'vec' ? 0 : st.type === 'mul' ? Math.min(nn, Math.floor(p * nn) + 1) : nn;
+    grid(b.raw.map((v, i) => [i < showRaw ? v : null]), xr, y, rw, ch, { color: () => CRM, font: 26 });
+    if (st.type === 'mod' || st.type === 'out') {
+      const o = st.type === 'mod' ? fade(.1) : 1;
+      txt(xs + 36, y + h / 2 - 12, 'mod 26', { 'font-size': 15, fill: '#aeb0bb', opacity: o });
+      txt(xs + 36, y + h / 2 + 12, '\u2192', { 'font-size': 24, fill: '#aeb0bb', opacity: o });
+      grid(b.res.map(v => [v]), xr2, y, cw, ch, { color: () => GRN, op: o, font: 26 });
+      if (st.type === 'out') b.res.forEach((v, i) => txt(xr2 + cw + 20, y + i * ch + ch / 2 + 1, L(v), { 'font-size': 24, fill: ORG, opacity: fade(.1) }));
+    }
+    // arithmetic lines
+    const ya = y + h + 40;
+    if (st.type === 'mul') {
+      for (let i = 0; i <= hlRow; i++) txt(276, ya + i * 28, A[i].map((m, j) => m + '×' + b.vec[j]).join(' + ') + ' = ' + b.raw[i], { 'font-size': 19, fill: i === hlRow ? '#f6f1e8' : '#8d8f9b' });
+    } else if (st.type === 'mod' || st.type === 'out') {
+      b.raw.forEach((v, i) => txt(276, ya + i * 28, v + ' mod 26 = ' + b.res[i] + (st.type === 'out' ? '  →  ' + L(b.res[i]) : ''), { 'font-size': 19, fill: st.type === 'out' ? ORG : GRN }));
+    } else {
+      txt(276, ya, b.vec.map((v, i) => L(v) + ' = ' + v).join('    '), { 'font-size': 19, fill: ORG });
+    }
+    // output so far
+    const outLetters = S.out.slice(0, outDone).split('');
+    if (outLetters.length) strip(364, S.dec ? 'DECRYPTED SO FAR' : 'ENCRYPTED SO FAR', outLetters, 0, null);
+  }
+
+  function caption(st, p) {
+    const T = (a, b) => '<b>' + a + '</b>' + b, C = x => '<code>' + x + '</code>';
+    const nn = S.n;
+    if (st.type === 'key') {
+      const detf = nn === 2 ? C(S.K[0][0] + '×' + S.K[1][1] + ' − ' + S.K[0][1] + '×' + S.K[1][0] + ' = ' + S.d) : C('det = ' + S.d);
+      if (!S.dec) return T('The key matrix', 'The key is a ' + nn + '×' + nn + ' grid of numbers. Its determinant is ' + detf + '. The message can only be decrypted later if the determinant has no common factor with 26 (gcd = 1). Here ' + C('gcd(' + S.dm + ', 26) = 1') + ', so this key is fine.');
+      return T('The key and its inverse', 'To decrypt we need the inverse matrix. Its determinant is ' + detf + ' and ' + C('gcd(' + S.dm + ', 26) = 1') + ', so an inverse exists. We find ' + C('det⁻¹ = ' + S.inv.di) + ' because ' + C(S.dm + '×' + S.inv.di + ' = ' + S.dm * S.inv.di + ' = 1 mod 26') + '. Then ' + C('K⁻¹ = det⁻¹ × adj(K) mod 26') + '. The blue matrix is used from now on.');
+    }
+    if (st.type === 'done') return T('Result', 'All ' + S.blocks.length + ' blocks are done. The ' + (S.dec ? 'original text' : 'encrypted text') + ' is ' + C(S.out) + '.' + (S.dec ? ' Any X at the end was added as padding.' : ' Decrypting uses the inverse matrix in exactly the same way.'));
+    const b = S.blocks[st.b], bn = 'Block ' + (st.b + 1) + ' of ' + S.blocks.length;
+    const lt = b.vec.map(L);
+    if (st.type === 'vec') return T(bn + ' &middot; Letters to numbers', 'The next ' + nn + ' letters ' + C(lt.join(' ')) + ' become the numbers ' + C(b.vec.join(' ')) + ' (A = 0, B = 1, ... Z = 25). They form a column.');
+    if (st.type === 'mul') {
+      const r = Math.min(nn - 1, Math.floor(p * nn));
+      return T(bn + ' &middot; Multiply', 'Each row of the matrix is multiplied with the column and added up. Row ' + (r + 1) + ': ' + C(S.A[r].map((m, j) => m + '×' + b.vec[j]).join(' + ') + ' = ' + b.raw[r]) + '.');
+    }
+    if (st.type === 'mod') return T(bn + ' &middot; Take mod 26', 'Numbers can only go from 0 to 25, so each answer is replaced by its remainder after dividing by 26: ' + b.raw.map((v, i) => C(v + ' mod 26 = ' + b.res[i])).join(', ') + '.');
+    return T(bn + ' &middot; Numbers to letters', 'The numbers ' + C(b.res.join(' ')) + ' turn back into the letters ' + C(b.res.map(L).join(' ')) + '. These are added to the ' + (S.dec ? 'decrypted' : 'encrypted') + ' text.');
+  }
+
+  function render() {
+    if (!S) return;
+    stage.innerHTML = '';
+    const [st, p] = stageAt(t);
+    drawStage(st, p, S.n);
+    const cap = caption(st, p);
+    if (cap !== lastCap) { lastCap = cap; $('#hNote').innerHTML = cap; }
+    $('#hScrub').value = Math.round(t / S.T * 1000);
+    $('#hTime').textContent = fmtT(t) + ' / ' + fmtT(S.T);
+    $('#hPlay').textContent = playing ? 'Pause' : (t >= S.T ? 'Replay' : 'Play');
+  }
+  function jump(dir) {
+    if (!S) return;
+    playing = false;
+    const idx = stageAt(t)[2], st = S.stages[idx];
+    if (dir > 0) t = idx + 1 < S.stages.length ? S.stages[idx + 1].start + 0.001 : S.T;
+    else t = (t - st.start > 0.6 || idx === 0) ? st.start + 0.001 : S.stages[idx - 1].start + 0.001;
+    render();
+  }
+  function loop(ts) {
+    if (playing && S && !root.hidden) {
+      if (lastTs) t += (ts - lastTs) / 1000 * speed;
+      lastTs = ts;
+      if (t >= S.T) { t = S.T; playing = false; }
+      render();
+    } else lastTs = 0;
+    requestAnimationFrame(loop);
+  }
+  const restart = () => { t = 0; playing = true; lastTs = 0; lastCap = ''; render(); };
+  const changed = () => { plan(); restart(); };
+  const later = () => { plan(); clearTimeout(timer); timer = setTimeout(restart, 300); };
+
+  $('#hText').addEventListener('input', later);
+  function setMode(m) { mode = m; $('#hEnc').setAttribute('aria-pressed', m === 'enc'); $('#hDec').setAttribute('aria-pressed', m === 'dec'); changed(); }
+  function setSize(k) {
+    n = k; $('#hS2').setAttribute('aria-pressed', k === 2); $('#hS3').setAttribute('aria-pressed', k === 3);
+    K = k === 2 ? [[3, 3], [2, 5]] : [[6, 24, 1], [13, 16, 10], [20, 17, 15]];
+    $('#hText').value = k === 2 ? 'Help me now' : 'Act now please';
+    buildMatrixInputs(); changed();
+  }
+  $('#hEnc').addEventListener('click', () => setMode('enc'));
+  $('#hDec').addEventListener('click', () => setMode('dec'));
+  $('#hS2').addEventListener('click', () => setSize(2));
+  $('#hS3').addEventListener('click', () => setSize(3));
+  $('#hPlay').addEventListener('click', () => {
+    if (!S) return;
+    if (playing) playing = false; else { if (t >= S.T) { restart(); return; } playing = true; lastTs = 0; }
+    render();
+  });
+  $('#hReplay').addEventListener('click', () => { if (S) restart(); });
+  $('#hPrev').addEventListener('click', () => jump(-1));
+  $('#hNext').addEventListener('click', () => jump(1));
+  root.querySelectorAll('.speed button').forEach(bt => bt.addEventListener('click', () => {
+    speed = parseFloat(bt.dataset.s);
+    root.querySelectorAll('.speed button').forEach(x => x.setAttribute('aria-pressed', x === bt));
+  }));
+  $('#hScrub').addEventListener('input', e => { if (!S) return; playing = false; t = S.T * (e.target.value / 1000); render(); });
+  $('#hCopy').addEventListener('click', async () => {
+    const r = $('#hResult'); if (r.classList.contains('empty')) return;
+    const btn = $('#hCopy'); let ok = false;
+    try { await navigator.clipboard.writeText(r.textContent); ok = true; } catch (e) {
+      try { const range = document.createRange(); range.selectNodeContents(r); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(range); ok = document.execCommand && document.execCommand('copy'); } catch (e2) {}
+    }
+    btn.textContent = ok ? 'Copied' : 'Select and copy';
+    setTimeout(() => btn.textContent = 'Copy', 1400);
+  });
+  window.addEventListener('algochange', e => { if (e.detail === 'hill') changed(); else playing = false; });
+  window.__hill = { hill, inverse, det, letters };
+  buildMatrixInputs(); plan(); restart();
+  requestAnimationFrame(loop);
+})();
+</script>
+<script>addEventListener('message',function(e){if(e.source===window&&e.data&&e.data.go){location.href=e.data.go+'.html'+(e.data.hash?'#'+e.data.hash:'')}});document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href]');if(a&&a.getAttribute('href')==='#')e.preventDefault()})</script></body>
+</html>

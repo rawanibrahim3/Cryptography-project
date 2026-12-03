@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CG</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@500;700&family=Open+Sans:wght@400;600;700&family=Playfair+Display:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#3b3d48;
+    --brown:#e3a054;
+    --ink:#f6f1e8;
+    color-scheme:dark;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--ink);font-family:'Open Sans',Tahoma,sans-serif;-webkit-font-smoothing:antialiased}
+  a{color:inherit;text-decoration:none}
+
+  .wrap{width:calc(100% - 112px);max-width:1251px;margin:0 auto}
+
+  /* ---- header ---- */
+  header .wrap{display:flex;align-items:flex-start;height:111px;padding-top:22px}
+  .logo{display:block;height:68px;flex:none}
+  .logo img{height:100%;width:auto;display:block;filter:drop-shadow(0 2px 3px rgba(0,0,0,.45))}
+  nav{display:flex;gap:56px;margin:21px 19.8% 0 auto}
+  nav a{font-size:15px;letter-spacing:.03em;text-transform:uppercase;color:var(--ink);white-space:nowrap}
+  nav a.active,nav a:hover{color:var(--brown)}
+
+  /* ---- hero ---- */
+  .hero-wrap{position:relative;container-type:inline-size}
+  .hero{display:block;width:100%;aspect-ratio:3.44/1;object-fit:cover;background:#e9e9e9}
+  .hero-msg{
+    position:absolute;left:50%;top:45%;transform:translateX(-50%);
+    width:62.2%;text-align:center;
+    background:rgba(246,241,232,.95);color:#0d0d0d;white-space:nowrap;
+    font-family:'Playfair Display',Georgia,serif;font-weight:400;
+    font-size:3.3cqw;line-height:1.2;letter-spacing:.17em;
+    padding:.37em 0;
+  }
+
+  /* ---- three columns ---- */
+  .cols{display:grid;grid-template-columns:repeat(3,1fr);gap:3%;padding:41px 3.9% 60px}
+  .col{display:block}
+  .col h2{
+    text-align:center;color:var(--brown);font-size:15.5px;font-weight:700;letter-spacing:.07em;
+    text-transform:uppercase;line-height:24px;margin-bottom:18px;
+    text-shadow:0 1px 3px rgba(0,0,0,.35)
+  }
+  .col img{display:block;width:100%;aspect-ratio:358/251;object-fit:cover;background:#0c1c2c}
+  .col img.contain{object-fit:contain}
+  .col.wide h2{letter-spacing:.2em}
+  a.col:hover img{filter:brightness(1.08)}
+
+  /* narrow screens: keep the same layout (chair on top, three cards side by side), just scaled down */
+  @media (max-width:900px){
+    .wrap{width:calc(100% - 32px)}
+    header .wrap{height:auto;padding-top:14px;padding-bottom:12px;align-items:center}
+    .logo{height:clamp(38px,9vw,60px)}
+    nav{gap:2.6vw;margin:0 0 0 auto}
+    nav a{font-size:clamp(9px,2.5vw,14px);letter-spacing:.02em}
+    .hero-msg{font-size:3.15cqw;letter-spacing:.12em}
+    .cols{gap:2.4%;padding:5% 0 40px}
+    .col h2{font-size:clamp(8px,2.2vw,14px);letter-spacing:.04em;line-height:1.3;margin-bottom:10px;min-height:2.6em;display:flex;align-items:center;justify-content:center}
+    .col.wide h2{letter-spacing:.1em}
+    .col img{aspect-ratio:358/251}
+  }
+
+  /* ---- second page: steganography split ---- */
+  .feature{border-radius:22px;overflow:hidden;display:grid;grid-template-columns:1fr 1fr;min-height:clamp(380px,40vw,520px);margin:10px 0 90px;background:#2a2c35;box-shadow:0 18px 44px rgba(0,0,0,.32)}
+  .feature .panel{display:flex;flex-direction:column;justify-content:space-between;gap:36px;padding:clamp(24px,3.4vw,44px) clamp(24px,3.6vw,48px) clamp(28px,3.8vw,52px);color:#f6f1e8}
+  .feature .brand{font-family:'DM Sans','Open Sans',sans-serif;font-weight:700;font-size:13px;letter-spacing:.08em;text-transform:uppercase;line-height:1.35;color:#e3a054}
+  .feature h2{font-family:'DM Sans','Open Sans',sans-serif;font-weight:700;font-size:clamp(28px,4vw,54px);line-height:1.05;letter-spacing:.01em;text-transform:uppercase;color:#e3a054}
+  .feature .tag{margin-top:12px;font-family:'Playfair Display',Georgia,serif;font-size:clamp(19px,2.2vw,30px);line-height:1.25;color:#f6f1e8}
+  .feature p.body{margin-top:clamp(14px,1.8vw,22px);max-width:44ch;font-family:'DM Sans','Open Sans',sans-serif;font-size:clamp(14px,1.2vw,16px);line-height:1.65;color:rgba(246,241,232,.78)}
+  .feature figure{margin:0;background:#fff;display:flex;min-height:100%}
+  .feature figure img{display:block;width:100%;height:100%;object-fit:cover}
+  .feature .fbtn{display:inline-block;align-self:flex-start;margin-top:clamp(18px,2.4vw,28px);padding:12px 26px;border-radius:999px;background:#e3a054;color:#1a1209;font:700 14px 'DM Sans','Open Sans',sans-serif;letter-spacing:.04em;transition:transform .2s,background .2s}
+  .feature .fbtn:hover{background:#f6f1e8;transform:translateY(-2px)}
+  @media (max-width:760px){
+    .feature{grid-template-columns:1fr;margin-bottom:56px}
+    .feature figure{order:2}
+    .feature figure img{height:auto}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <a class="logo" href="index.html" aria-label="CG"><img src="assets/img-07c955984b.png" alt="CG"></a>
+    <nav>
+      <a class="active" href="index.html">Home</a>
+      <a href="investigations.html">Investigations</a>
+      <a href="prisoner.html">Prisoner</a>
+      <a href="algorithms.html">Algorithms</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="hero-wrap">
+    <img class="hero" src="assets/img-381e1f1b05.jpg" alt="">
+    <p class="hero-msg">Every Detail Tells a Story.</p>
+  </div>
+
+  <section class="cols">
+    <a class="col" href="investigations.html"><h2>Investigations</h2><img src="assets/img-3d5b68b9b4.jpg" alt="" style="object-position:35% center"></a>
+    <a class="col" href="prisoner.html"><h2>Prisoner</h2><img src="assets/img-9337e32822.jpg" alt="" style="object-position:50% 45%"></a>
+    <a class="col wide" href="algorithms.html"><h2>Algorithms</h2><img class="contain" src="assets/img-13fe701c3c.jpg" alt=""></a>
+  </section>
+
+  <section class="feature" id="steganography">
+    <div class="panel">
+      <div class="brand">CG</div>
+      <div class="txt"><h2>Steganography</h2>
+      <p class="tag">Every image has a secret.</p>
+      <p class="body">Not everything hidden is meant to be seen. Discover how secret messages can be concealed inside ordinary images, and uncover what lies beneath the surface.</p><a class="fbtn" href="steganography.html">Try it &rarr;</a></div>
+    </div>
+    <figure><img src="assets/img-e466333701.jpg" alt="Steganography example: a cover image, the message to hide, the stegnographic image and the extracted message"></figure>
+  </section>
+</main>
+
+<script>addEventListener('message',function(e){if(e.source===window&&e.data&&e.data.go){location.href=e.data.go+'.html'+(e.data.hash?'#'+e.data.hash:'')}});document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href]');if(a&&a.getAttribute('href')==='#')e.preventDefault()})</script></body>
+</html>

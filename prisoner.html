@@ -1,0 +1,88 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>CG — Prisoner</title>
+<link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=DM+Sans:wght@500;700&family=Open+Sans:wght@400;600;700&family=Playfair+Display:wght@400;600&family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#3b3d46;--panel:#34363e;--orange:#e3a054;--ink:#f5f0e8;--cream:#f5f0e8;--dark:#1d1d22;--line:#565868;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;margin:0;padding:0}body{background:var(--bg);color:var(--ink);font-family:'Open Sans','Cairo',Tahoma,sans-serif;line-height:1.8}button{font:inherit;color:inherit;cursor:pointer}
+.wrap{max-width:1180px;margin:0 auto;padding:0 28px}
+.topbar{background:transparent}.topbar .wrap{direction:ltr;display:flex;justify-content:flex-end;min-height:36px;align-items:center}
+.btn{background:transparent;border:1px solid var(--orange);color:var(--orange);padding:7px 18px;border-radius:0;letter-spacing:.08em;font-weight:600}.btn:hover:not(:disabled),.btn:focus-visible{background:var(--orange);color:var(--dark);outline:none}.btn:disabled{opacity:.4;cursor:not-allowed}.btn.on{background:var(--orange);color:var(--dark)}
+#lg{padding:2px 16px;font-size:13px;font-weight:700;letter-spacing:.1em}
+header .wrap{direction:ltr;display:flex;justify-content:space-between;align-items:center;min-height:84px;gap:14px;flex-wrap:wrap}.logo img{height:52px;display:block}
+nav{display:flex;gap:34px;flex-wrap:wrap}nav a{font-size:15px;letter-spacing:.06em;text-transform:uppercase;text-decoration:none;color:var(--ink);font-weight:400}nav a.on{color:var(--orange)}nav a:hover{color:var(--orange)}
+h1{color:var(--orange);font-size:20px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;text-align:center;margin:26px 0 8px}.intro{max-width:70ch;color:var(--ink);text-align:center;margin:0 auto;opacity:.9}
+.stage{position:relative;aspect-ratio:16/9;background:#000;border:0;margin-top:22px;overflow:hidden;cursor:pointer}
+video{width:100%;height:100%;display:block;object-fit:cover}
+.play{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.3)}.play span{width:78px;height:78px;border:2px solid var(--cream);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:30px;color:var(--cream);background:rgba(60,61,74,.6)}
+.bar{position:absolute;left:0;right:0;bottom:0;height:4px;background:rgba(255,255,255,.2)}.bar i{display:block;height:100%;width:0;background:var(--orange)}
+.txt{position:absolute;left:50%;bottom:11%;transform:translateX(-50%);width:max-content;max-width:88%;text-align:center;white-space:normal;line-height:1.5;opacity:0;transition:opacity .6s;background:var(--cream);border:0;padding:12px 28px;font-family:'Playfair Display',Georgia,serif;letter-spacing:.3em;font-size:clamp(13px,3.2vw,26px);color:var(--dark);direction:ltr;pointer-events:none}.txt.long{font-size:clamp(10px,2.3vw,22px);letter-spacing:.18em}
+.txt.on{opacity:1}
+.tabs{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0;justify-content:center}.note{margin:6px 0 48px;padding:14px 16px;background:var(--panel);border:1px solid var(--line);min-height:54px;color:var(--ink);text-align:center}.note b{color:var(--orange);font-family:'Playfair Display',Georgia,serif;letter-spacing:.2em;direction:ltr;unicode-bidi:isolate}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.level{margin-top:26px;padding:22px 22px 8px;background:var(--panel);border:1px solid var(--line)}
+.lvh{display:flex;align-items:center;gap:16px;margin-bottom:6px;direction:ltr}.lvh:before,.lvh:after{content:'';flex:1;height:1px;background:var(--line)}.lvh span{color:var(--orange);font-weight:700;letter-spacing:.3em;text-transform:uppercase;font-size:14px}
+.level .stage{margin-top:14px;box-shadow:0 0 0 8px var(--cream)}.level .tabs{margin-top:26px}
+.note:empty{display:none}
+.level{width:100%;margin-top:22px;padding:18px 0 10px;border-left:0;border-right:0;background:#2c2e36}
+.level .stage{width:min(100%,calc(88vh*16/9));margin:14px auto 0;box-shadow:none}
+.level .tabs{margin:18px 20px 8px}.lvh{padding:0 20px}
+.fs{position:absolute;top:12px;right:12px;z-index:3;width:42px;height:42px;background:rgba(40,41,50,.6);border:1px solid var(--cream);color:var(--cream);font-size:20px;line-height:1;display:flex;align-items:center;justify-content:center}.fs:hover{background:var(--orange);color:var(--dark);border-color:var(--orange)}
+.stage:fullscreen{width:100vw;height:100vh;max-width:none;aspect-ratio:auto;margin:0}.stage:fullscreen video{object-fit:contain}
+.main-gap{height:0}
+header .wrap{display:grid!important;grid-template-columns:1fr auto 1fr;justify-content:normal!important;direction:ltr}
+header .logo{justify-self:start}header nav{justify-self:center;justify-content:center}header #lg{justify-self:end}
+@media(max-width:720px){header .wrap{grid-template-columns:auto 1fr auto;min-height:0;padding:10px 12px;gap:8px;align-items:center}header .logo img{height:30px}header nav{flex-wrap:nowrap;gap:clamp(6px,2.4vw,14px);justify-content:center}header nav a{font-size:clamp(8.5px,2.5vw,13px);letter-spacing:.03em;white-space:nowrap}header #lg{padding:1px 8px;font-size:11px}}
+.cin{position:fixed!important;z-index:999;top:0;left:0;width:100vw!important;height:100vh!important;max-width:none!important;margin:0!important;aspect-ratio:auto!important;box-shadow:none!important;background:#000}
+.cin video{object-fit:contain}
+body.nocin{overflow:hidden}
+.txt .hl{display:block;font-family:'Open Sans','Cairo',sans-serif;font-size:.48em;font-weight:700;color:#b36d22;margin-bottom:4px}
+.nx{position:absolute;inset-inline-end:14px;top:50%;transform:translateY(-50%);z-index:3;display:none;align-items:center;justify-content:center;background:var(--orange);color:var(--dark);border:0;width:40px;height:40px;font-weight:700;direction:ltr}.nx.on{display:flex}.nx b{font-size:19px;line-height:1;letter-spacing:-.02em}.nx:hover,.nx:focus-visible{background:var(--cream);outline:none}
+.menu{width:min(680px,calc(100% - 32px));margin:0 auto;padding:18px 0 90px}
+.title{font-size:clamp(36px,8vw,64px);font-weight:800;line-height:1.05;text-transform:uppercase;text-align:start;margin:18px 0 0;letter-spacing:.01em;color:var(--ink)}.title span{display:block;color:var(--orange)}
+.lead{margin-top:14px;font-size:15px;color:#d9d3c8;text-align:start;max-width:none}
+.pills{list-style:none;display:flex;flex-direction:column;gap:14px;margin-top:30px}
+.pills li{opacity:0;transform:translateY(14px);animation:up .5s ease forwards;animation-delay:calc(var(--i) * 80ms)}@keyframes up{to{opacity:1;transform:none}}
+.pill{display:grid;grid-template-columns:34px 1fr 96px;align-items:center;gap:10px;width:100%;min-height:72px;padding:0 26px;border:0;border-radius:999px;background:#ece3d5;color:#2f313b;font-weight:700;font-size:clamp(16px,4.4vw,20px);text-decoration:none;box-shadow:0 8px 20px rgba(0,0,0,.28);transition:transform .2s,background .2s}
+.pill i{font-style:normal;font-size:12px;letter-spacing:.14em;opacity:.5}.pill b{text-align:center}.pill em{font-style:normal;text-align:end;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;opacity:.6}
+a.pill:hover,a.pill:focus-visible{background:var(--orange);color:#1a1209;transform:translateY(-2px);outline:none}
+.pill.hot{background:var(--orange);color:#1a1209}.pill.hot:hover{background:var(--cream)}
+.pill.lock{background:#a9a398;opacity:.6;cursor:not-allowed;box-shadow:none}.pill.sk{animation:shk .35s}@keyframes shk{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+.pills li.hint{font-size:13px;color:#d9d3c8;text-align:center}
+@media(max-width:720px){.pill{padding:0 18px;grid-template-columns:24px 1fr 76px;min-height:64px}.pill em{font-size:9px}}
+@media(prefers-reduced-motion:reduce){.pills li{animation:none;opacity:1;transform:none}.pill{transition:none}}
+
+/* ===== quiz-style menu (matches Algorithms) ===== */
+.qz{width:calc(100% - 48px);max-width:640px;margin:0 auto;padding:26px 0 90px;text-align:center}
+.qt{letter-spacing:0;text-transform:none;font-family:'Alfa Slab One','Playfair Display',Georgia,serif;font-weight:400;font-size:clamp(44px,11vw,76px);line-height:1.15;color:#fff;text-shadow:3px 3px 0 rgba(0,0,0,.28)}
+html[lang=ar] .qt{font-family:'Cairo',sans-serif;font-weight:800;text-shadow:2px 3px 0 rgba(0,0,0,.28)}
+.qs{margin-top:8px;font-size:clamp(20px,5vw,28px);color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.35)}
+.qcard{margin-top:34px;padding:26px clamp(16px,6vw,48px) 30px;border-radius:26px;background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.16);box-shadow:0 14px 34px rgba(0,0,0,.28)}
+.qq{font-family:'DM Sans','Open Sans','Cairo',sans-serif;font-weight:700;font-size:clamp(18px,4.6vw,24px);color:#fff;line-height:1.4}
+.qopts{list-style:none;display:flex;flex-direction:column;gap:12px;margin-top:20px}
+.qopts li{opacity:0;transform:translateY(12px);animation:up .5s ease forwards;animation-delay:calc(var(--i) * 80ms)}
+.qo{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:14px 16px;border:0;border-radius:9px;background:#fff;color:#1c1d24;font-family:'DM Sans','Open Sans','Cairo',sans-serif;font-weight:500;font-size:clamp(16px,4.2vw,20px);text-decoration:none;box-shadow:0 3px 8px rgba(0,0,0,.18);transition:transform .2s,background .2s}
+a.qo:hover,a.qo:focus-visible{background:var(--orange);color:#1a1209;transform:translateY(-2px);outline:none}
+.qo em{font-style:normal;font-size:.62em;letter-spacing:.14em;text-transform:uppercase;opacity:.55}
+.qo.hot{background:var(--orange);color:#1a1209}.qo.hot:hover{background:var(--cream)}
+.qo.lock{background:rgba(255,255,255,.5);color:#4a4c58;cursor:not-allowed;box-shadow:none}.qo.sk{animation:shk .35s}@keyframes shk{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+.qhint{margin-top:16px;font-size:14px;color:#fff;opacity:.9}.qhint:empty{display:none}
+@media(prefers-reduced-motion:reduce){.qopts li{animation:none;opacity:1;transform:none}.qo{transition:none}}
+</style></head><body>
+<header><div class="wrap"><a class="logo" href="index.html" aria-label="CG"><img src="assets/img-07c955984b.png" alt="CG"></a><nav><a href="index.html">Home</a><a href="investigations.html">Investigations</a><a class="on" href="prisoner.html">Prisoner</a><a href="algorithms.html">Algorithms</a></nav><button class="btn" id="lg" onclick="L=L==='ar'?'en':'ar';render()">EN</button></div></header>
+<main class="qz"><h1 class="qt" id="mt"></h1><p class="qs" id="ml"></p><section class="qcard"><h2 class="qq" id="mq"></h2><ul class="qopts" id="pls"></ul><p class="qhint" id="qh"></p></section></main>
+<script>
+const $=s=>document.querySelector(s);let L='ar';const x=(a,e)=>L==='ar'?a:e;
+const unlocked=()=>{if(window.CG_L1)return true;try{if(localStorage.getItem('cg_l1')==='1')return true}catch(e){}try{return !!parent.__cg1}catch(e){return false}};
+function shake(b){b.classList.remove('sk');void b.offsetWidth;b.classList.add('sk')}
+function render(){
+ document.documentElement.lang=L;document.documentElement.dir=L==='ar'?'rtl':'ltr';$('#lg').textContent=L==='ar'?'EN':'AR';
+ $('#mt').textContent=x('المسجون','The Prisoner');
+ $('#ml').textContent=x('المستويات','Levels');
+ $('#mq').textContent=x('اختار مستوى تبدأ بيه','Choose a level to start');
+ const u=unlocked(),A=L==='ar'?['أ','ب','ج']:['A','B','C'];const u2=()=>{if(window.CG_L2C)return true;try{if(localStorage.getItem('cg_l2c')==='1')return true}catch(e){}try{return !!parent.__cg2c}catch(e){return false}};
+ $('#pls').innerHTML='<li style="--i:0"><a class="qo" href="level1.html">'+A[0]+'. '+x('المستوى 1','Level 1')+'</a></li>'+
+  (u?'<li style="--i:1"><a class="qo hot" href="level2.html">'+A[1]+'. '+x('المستوى 2','Level 2')+'</a></li>'
+   :'<li style="--i:1"><button class="qo lock" aria-disabled="true" onclick="shake(this)">'+A[1]+'. '+x('المستوى 2','Level 2')+' <em>🔒 '+x('مقفول','Locked')+'</em></button></li>')+(u2()?'<li style="--i:2"><a class="qo hot" href="level3.html">'+A[2]+'. '+x('المستوى 3','Level 3')+'</a></li>':'<li style="--i:2"><button class="qo lock" aria-disabled="true" onclick="shake(this)">'+A[2]+'. '+x('المستوى 3','Level 3')+' <em>🔒 '+x('مقفول','Locked')+'</em></button></li>');
+ $('#qh').textContent=u?'':x('ادخل كلمة سر المستوى 1 علشان المستوى 2 يتفتح.','Enter the Level 1 password to unlock Level 2.');
+}
+render();
+</script><script>addEventListener('message',function(e){if(e.source===window&&e.data&&e.data.go){location.href=e.data.go+'.html'+(e.data.hash?'#'+e.data.hash:'')}});document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href]');if(a&&a.getAttribute('href')==='#')e.preventDefault()})</script></body></html>
