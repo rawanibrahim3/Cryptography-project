@@ -192,16 +192,16 @@ function tab(t){tabs.forEach(function(b){b.classList.toggle('on',b.dataset.t===t
 tabs.forEach(function(b){b.onclick=function(){tab(b.dataset.t)}});
 
 /* image helpers */
-function toImageData(img){
-  var w=img.naturalWidth||img.width,h=img.naturalHeight||img.height,k=Math.min(1,MAXW/w);
+function toImageData(img,native){
+  var w=img.naturalWidth||img.width,h=img.naturalHeight||img.height,k=native?1:Math.min(1,MAXW/w);
   w=Math.max(1,Math.round(w*k));h=Math.max(1,Math.round(h*k));
   var c=document.createElement('canvas');c.width=w;c.height=h;var x=c.getContext('2d');
   x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(img,0,0,w,h);
   return x.getImageData(0,0,w,h);
 }
-function loadFile(file,cb){
+function loadFile(file,cb,native){
   var r=new FileReader();
-  r.onload=function(){var im=new Image();im.onload=function(){cb(toImageData(im))};im.onerror=function(){cb(null)};im.src=r.result};
+  r.onload=function(){var im=new Image();im.onload=function(){cb(toImageData(im,native))};im.onerror=function(){cb(null)};im.src=r.result};
   r.readAsDataURL(file);
 }
 function sampleImage(){
@@ -241,6 +241,29 @@ function extract(id){
 }
 function paint(cv,id){cv.width=id.width;cv.height=id.height;cv.getContext('2d').putImageData(id,0,0)}
 
+/* try common LSB layouts made by other tools */
+function autoExtract(id){
+ var d=id.data,N=id.width*id.height;
+ var chans=[[[0,1,2],'RGB'],[[2,1,0],'BGR'],[[0],'R only'],[[1],'G only'],[[2],'B only']];
+ function bitsAt(ch,i){var px=Math.floor(i/ch.length);return d[px*4+ch[i%ch.length]]&1}
+ function bytes(ch,msb,start,count){var out=[],tot=N*ch.length,p=start;for(var b=0;b<count;b++){if(p+8>tot)break;var v=0;for(var k=0;k<8;k++){var bit=bitsAt(ch,p++);if(msb)v=v<<1|bit;else v|=bit<<k}out.push(v)}return out}
+ function good(a){if(a.length<3)return null;var ok=0,i;for(i=0;i<a.length;i++){var c=a[i];if(c===9||c===10||c===13||(c>=32&&c<127)||c>=128)ok++}if(ok/a.length<.98)return null;
+  var letters=0;for(i=0;i<a.length;i++){var c=a[i];if((c>=65&&c<=90)||(c>=97&&c<=122)||c>=128)letters++}if(letters<a.length*.4)return null;
+  try{return new TextDecoder('utf-8',{fatal:true}).decode(new Uint8Array(a))}catch(e){return null}}
+ var best=null;
+ chans.forEach(function(c){[true,false].forEach(function(msb){
+  var ch=c[0],cap=Math.floor(N*ch.length/8),tag=c[1]+', '+(msb?'MSB':'LSB')+'-first bits';
+  /* plain text ending with a zero byte or a known end marker */
+  var all=bytes(ch,msb,0,Math.min(cap,200000)),end=all.indexOf(0),txt=null;
+  if(end>=3)txt=good(all.slice(0,end));
+  if(!txt){var s=String.fromCharCode.apply(null,all.slice(0,Math.min(all.length,60000)).map(function(v){return v<128?v:63}));var m=s.search(/(\$t3g0|#####|=====|\|\|\|)/);if(m>=3){txt=good(all.slice(0,m))}}
+  if(txt&&(!best||txt.length>best.text.length))best={text:txt,how:tag+', ends with a stop marker'};
+  /* 32-bit length first, big or little endian */
+  [0,1].forEach(function(le){var h=bytes(ch,msb,0,4),n=le?(h[0]|h[1]<<8|h[2]<<16|h[3]*16777216):(h[0]*16777216+(h[1]<<16)+(h[2]<<8)+h[3]);
+   if(n>=3&&n<=cap-4){var t=good(bytes(ch,msb,32,n));if(t&&(!best||t.length>best.text.length))best={text:t,how:tag+', with a '+(le?'little':'big')+'-endian length prefix'}}})
+ })});
+ return best}
+
 /* hide */
 function setCover(id,label){
   cover=id;
@@ -276,14 +299,15 @@ $('dl').onclick=function(){$('cB').toBlob(function(bl){var a=document.createElem
 $('toReveal').onclick=function(){revImg=lastStego;$('revInfo').textContent='The image you just made';$('out').hidden=true;tab('reveal')};
 
 /* reveal */
-$('f2').onchange=function(e){var f=e.target.files[0];if(f)loadFile(f,function(id){revImg=id;$('revInfo').textContent=id?f.name+' • '+id.width+'×'+id.height+' px':'Could not read that image.';$('out').hidden=true})};
+$('f2').onchange=function(e){var f=e.target.files[0];if(f)loadFile(f,function(id){revImg=id;$('revInfo').textContent=id?f.name+' • '+id.width+'×'+id.height+' px':'Could not read that image.';$('out').hidden=true},true)};
 $('useLast').onclick=function(){if(!lastStego){$('revInfo').textContent='Hide a message first in the Hide tab.';return}revImg=lastStego;$('revInfo').textContent='The image you just made';$('out').hidden=true};
 $('revBtn').onclick=function(){
   var o=$('out');o.hidden=false;
   if(!revImg){o.className='out bad';o.textContent='Choose an image first.';return}
-  var m=extract(revImg);
-  if(m===null){o.className='out bad';o.textContent='No hidden message found. The image may not contain one, or it was saved as JPEG or resized.'}
-  else{o.className='out';o.textContent=m}
+  var m=extract(revImg),how='';
+  if(m===null){var r=autoExtract(revImg);if(r){m=r.text;how=r.how}}
+  if(m===null){o.className='out bad';o.textContent='No hidden message found. This page reads images made by its own Hide tab, and it also tries the most common LSB layouts used by other tools. If the image was saved as JPEG, resized, or sent through an app that recompresses it, the message is gone.'}
+  else{o.className='out';o.textContent=m;if(how){var s=document.createElement('div');s.style.cssText='margin-top:10px;font-size:12px;opacity:.6';s.textContent='Found with another tool\u2019s layout: '+how;o.appendChild(s)}}
 };
 
 /* how it works lab */
