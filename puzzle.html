@@ -74,6 +74,26 @@ button.b{cursor:pointer;background:#0e2a47;width:auto;margin:6px 6px 0 0}button.
 #puz .pb{background:rgba(255,255,255,.14);border:0;color:#fff;font:700 14px 'DM Sans',sans-serif}#puz .pb:hover{background:#fff;color:#1c1d24}
 .k{background:#f6f1e8;opacity:.28}
 @media(max-width:900px){#puz .sh img{height:clamp(38px,9vw,60px)}#puz .sh a{font-size:clamp(9px,2.5vw,14px)}}
+
+/* bio screen: only fingerprint + face scan */
+#bio{background:radial-gradient(900px 520px at 50% -10%,#4d5060,#2f313b 65%);color:#f6f1e8;font-family:'Open Sans',Tahoma,sans-serif}
+#bio .box{max-width:400px;margin:8vh auto 0;background:#3b3d48;border:1px solid rgba(255,255,255,.09);border-radius:22px;padding:30px 22px 24px;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.35)}
+#bio .bl{font:700 13px 'DM Sans',sans-serif;letter-spacing:.4em;color:#e3a054;margin-bottom:10px}
+#bio h2{font:700 1.15rem 'DM Sans',sans-serif;letter-spacing:.16em;color:#f6f1e8;margin:0 0 4px}
+#bio .m{color:#b5b2ab}
+#bio .ring{position:relative;width:176px;height:176px;margin:24px auto 6px;border-radius:50%;border:2px solid #e3a054;background:#2b2c35;overflow:hidden;display:flex;align-items:center;justify-content:center;animation:bpl 2.2s ease-in-out infinite}
+@keyframes bpl{0%,100%{box-shadow:0 0 0 0 rgba(227,160,84,.4)}50%{box-shadow:0 0 0 20px rgba(227,160,84,0)}}
+#bio .ring video{position:absolute;inset:0;width:100%;height:100%;max-height:none;border-radius:0}
+#bio .ico svg{width:84px;height:84px;stroke:#e3a054;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;display:block}
+#bio .ln{display:none;position:absolute;left:0;right:0;height:3px;background:linear-gradient(90deg,transparent,#e3a054,transparent);box-shadow:0 0 14px #e3a054;animation:bsc 1.5s ease-in-out infinite alternate}
+@keyframes bsc{from{top:6%}to{top:94%}}
+#bio .ring video:not([hidden])~.ico{display:none}#bio .ring video:not([hidden])~.ln{display:block}
+#bio .st{min-height:1.5em;margin:14px 0 4px;font-size:.92rem;color:#8fe0a0}#bio .st.er{color:#ff9a9a}
+#bio .ch{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+#bio .ch button.b{margin:0;width:100%;display:flex;flex-direction:column;align-items:center;gap:10px;padding:18px 8px;border-radius:16px;background:#2f313b;border:1px solid rgba(255,255,255,.1);color:#f6f1e8;font:700 14px 'DM Sans',sans-serif;transition:.2s}
+#bio .ch button.b svg{width:38px;height:38px;stroke:#e3a054;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#bio .ch button.b:hover,#bio .ch button.b:focus-visible{border-color:#e3a054;transform:translateY(-3px);box-shadow:0 8px 20px rgba(0,0,0,.3);outline:0}
+#bio #bx{margin:18px 0 0;width:auto;background:none;border:0;color:#b5b2ab;text-decoration:underline;font:14px 'Open Sans',sans-serif;padding:6px 10px}
 </style></head><body>
 
 <section id="puz" class="scr on"><header class="sh"><a href="index.html"><img src="assets/img-07c955984b.png" alt="CG"></a><nav><a href="index.html">Home</a><a href="investigations.html">Investigations</a><a href="prisoner.html">Prisoner</a><a href="algorithms.html">Algorithms</a><a class="on" href="puzzle.html">Puzzle</a></nav></header><h1>Starry Night</h1><p>Drag the pieces into place.</p><div id="bd"></div>
@@ -81,12 +101,7 @@ button.b{cursor:pointer;background:#0e2a47;width:auto;margin:6px 6px 0 0}button.
 <button class="k" id="k" aria-label="More"></button></section>
 <div id="wallc" role="img" aria-label="Cold case wall"></div>
 
-<section id="bio" class="scr"><div class="box"><h2>BIOMETRIC VERIFICATION</h2>
-<p class="m">Local matcher demo. Your photo is saved only in this browser on this device; nothing is uploaded. This is not production-grade biometrics.</p>
-<video id="v" playsinline muted hidden></video><canvas id="cv" width="24" height="24" hidden></canvas>
-<img id="ph" alt="Saved photo" hidden style="width:120px;height:120px;object-fit:cover;border-radius:10px;border:1px solid #1d3a5c;display:block;margin:8px 0"><div class="st" id="bs">Camera not started.</div>
-<button class="b" id="bw">Use fingerprint</button><button class="b" id="bf">Scan face</button><button class="b" id="bq">Take photo</button><input type="file" id="pf" accept="image/*" capture="user" hidden><button class="b" id="bz" hidden>Delete my photo</button><button class="b" id="bx">Cancel</button>
-<details style="margin-top:14px"><summary class="m">Backup: passphrase</summary><label for="pp">Passphrase (first use sets it, min 8 chars)</label><input id="pp" type="password" autocomplete="off"><button class="b" id="bp">Use passphrase</button></details></div></section>
+<section id="bio" class="scr"><div class="box"><div class="bl">CG</div><h2>VERIFY IT'S YOU</h2><p class="m">Choose how to unlock</p><div class="ring"><video id="v" playsinline muted hidden></video><span class="ico"><svg viewBox="0 0 64 64"><path d="M16 26c2-9 9-15 17-15s16 6 17 15M12 40c0-4 0-8 1-11M52 30c1 4 1 9 0 14M20 52c3-5 4-10 4-16 0-5 4-9 9-9s9 4 9 9c0 6-1 12-4 18M32 36c0 7-1 12-4 18M42 50c1-3 2-6 2-9"/></svg></span><i class="ln"></i></div><canvas id="cv" width="24" height="24" hidden></canvas><div class="st" id="bs">Choose how to unlock.</div><div class="ch"><button class="b" id="bw"><svg viewBox="0 0 64 64"><path d="M16 26c2-9 9-15 17-15s16 6 17 15M12 40c0-4 0-8 1-11M52 30c1 4 1 9 0 14M20 52c3-5 4-10 4-16 0-5 4-9 9-9s9 4 9 9c0 6-1 12-4 18M32 36c0 7-1 12-4 18M42 50c1-3 2-6 2-9"/></svg>Fingerprint</button><button class="b" id="bf"><svg viewBox="0 0 64 64"><path d="M8 20V12a4 4 0 0 1 4-4h8M44 8h8a4 4 0 0 1 4 4v8M56 44v8a4 4 0 0 1-4 4h-8M20 56h-8a4 4 0 0 1-4-4v-8"/><circle cx="32" cy="27" r="8"/><path d="M17 49c2-8 9-12 15-12s13 4 15 12"/></svg>Scan face</button></div><button class="b" id="bx">Cancel</button></div></section>
 
 <section id="deny" class="scr"><div class="box" style="text-align:center"><h2 style="color:var(--r)">ACCESS DENIED</h2><p>Verification could not be completed. This attempt has been logged locally.</p><button class="b" id="dx">Return</button></div></section>
 
@@ -173,31 +188,22 @@ let lpT,lp=false;$('k').onpointerdown=()=>{lp=false;lpT=setTimeout(()=>{lp=true;
 $('k').onclick=async()=>{if(lp||busy)return;const ref=LS('gp_ref');if(!ref){fails=0;bs('Camera not started.');sh('bio');return}
 busy=true;$('k').style.opacity='.85';try{if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw{name:'NoAPI'};const v=$('v');stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'user'}},audio:false});v.srcObject=stream;await v.play();if(!v.videoWidth)await new Promise(r=>v.onloadedmetadata=r);const f=await grab();stopCam();if(f&&sm(f,JSON.parse(ref))>=.65)ok()}catch(e){stopCam()}$('k').style.opacity='';busy=false};
 $('bx').onclick=()=>{stopCam();sh('puz')};$('dx').onclick=()=>sh('puz');
-const bs=(t,e)=>{showPh();$('bs').textContent=t;$('bs').className='st'+(e?' er':'')};
+const bs=(t,e)=>{$('bs').textContent=t;$('bs').className='st'+(e?' er':'')};
 function frame(v,W,H){v=v||$('v');W=W||v.videoWidth;H=H||v.videoHeight;const c=$('cv').getContext('2d',{willReadFrequently:true}),s=Math.min(W,H)*.6;c.drawImage(v,(W-s)/2,(H-s)/2,s,s,0,0,24,24);const d=c.getImageData(0,0,24,24).data,o=[];for(let i=0;i<d.length;i+=4)o.push(.3*d[i]+.59*d[i+1]+.11*d[i+2]);const m=o.reduce((a,b)=>a+b)/o.length,z=o.map(x=>x-m),n=Math.hypot(...z);return n<6?null:z.map(x=>x/n)}
 async function grab(){const a=[];await new Promise(r=>setTimeout(r,800));for(let i=0;i<8;i++){await new Promise(r=>setTimeout(r,200));const f=frame();if(f)a.push(f)}if(a.length<3)return null;const m=a[0].map((_,j)=>a.reduce((s,f)=>s+f[j],0)/a.length),n=Math.hypot(...m);return m.map(x=>x/n)}
 $('bf').onclick=async()=>{try{if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw{name:'NoAPI'};bs('Requesting camera permission…');stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'user'}},audio:false});const v=$('v');v.srcObject=stream;v.hidden=false;await v.play();if(!v.videoWidth)await new Promise(r=>v.onloadedmetadata=r);bs('Hold still…');const f=await grab();const th=f&&thumb($('v'),$('v').videoWidth,$('v').videoHeight);stopCam();if(!f)return bs('No clear image. Try better lighting.',1);
 chk(f,th)}catch(e){stopCam();camErr(e)}};
 function thumb(src,W,H){const w=240,h=Math.round(w*H/W),c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(src,0,0,w,h);return c.toDataURL('image/jpeg',.7)}
-function showPh(){const p=LS('gp_photo');$('ph').hidden=!p;if(p)$('ph').src=p;$('bz').hidden=!p}
-$('bz').onclick=()=>{LS('gp_ref',null);LS('gp_photo',null);bs('Photo deleted. Take a new one to set your face.')};
-showPh();
 const sm=(f,r)=>{const g=f.map((_,i)=>f[(i/24|0)*24+23-i%24]),d=a=>a.reduce((s,x,i)=>s+x*r[i],0);return Math.max(d(f),d(g))};
-function chk(f,th){const ref=LS('gp_ref');if(!ref){LS('gp_ref',JSON.stringify(f));if(th)LS('gp_photo',th);bs('Face and photo saved. From now on the dot checks your face automatically.');return setTimeout(()=>sh('puz'),2200)}
+function chk(f,th){const ref=LS('gp_ref');if(!ref){LS('gp_ref',JSON.stringify(f));bs('Face and photo saved. From now on the dot checks your face automatically.');return setTimeout(()=>sh('puz'),2200)}
 const r=JSON.parse(ref),sim=sm(f,r);if(sim>=.65)ok();else bad('Face did not match ('+sim.toFixed(2)+').')}
-function camErr(e){const n=e&&e.name,m={NoAPI:'Camera is blocked on this page.',NotAllowedError:'Camera permission was denied or blocked by this page.',NotFoundError:'No camera found.',NotReadableError:'Camera is busy in another app/tab.',SecurityError:'Browser blocked the camera on this page.'};bs((m[n]||'Camera error: '+(n||e))+' Tap "Take photo" to use your phone camera app, or use the passphrase.',1)}
-$('bq').onclick=()=>$('pf').click();
-$('pf').onchange=e=>{const fl=e.target.files[0];e.target.value='';if(!fl)return;const im=new Image(),u=URL.createObjectURL(fl);im.onload=()=>{const f=frame(im,im.naturalWidth,im.naturalHeight),th=thumb(im,im.naturalWidth,im.naturalHeight);URL.revokeObjectURL(u);f?chk(f,th):bs('No clear image. Try better lighting.',1)};im.onerror=()=>bs('Could not read the photo.',1);im.src=u};
-async function hash(p,s){const k=await crypto.subtle.importKey('raw',enc.encode(p),'PBKDF2',false,['deriveBits']);return b64(await crypto.subtle.deriveBits({name:'PBKDF2',salt:s,iterations:200000,hash:'SHA-256'},k,256))}
-$('bp').onclick=async()=>{const p=$('pp').value;if(p.length<8)return bs('Passphrase needs at least 8 characters.',1);const st=LS('gp_pp');
-if(!st){const s=crypto.getRandomValues(new Uint8Array(16));LS('gp_pp',JSON.stringify({s:b64(s),h:await hash(p,s)}));return ok()}
-const o=JSON.parse(st);(await hash(p,ub(o.s)))===o.h?ok():bad('Incorrect passphrase.')};
+function camErr(e){const n=e&&e.name,m={NoAPI:'Camera is blocked on this page.',NotAllowedError:'Camera permission was denied or blocked by this page.',NotFoundError:'No camera found.',NotReadableError:'Camera is busy in another app/tab.',SecurityError:'Browser blocked the camera on this page.'};bs((m[n]||'Camera error: '+(n||e))+'',1)}
 $('bw').onclick=async()=>{try{if(!window.PublicKeyCredential||!navigator.credentials)throw{name:'NoAPI'};const id=LS('gp_wa'),ch=crypto.getRandomValues(new Uint8Array(32));bs('Touch the fingerprint sensor…');
 if(!id){const c=await navigator.credentials.create({publicKey:{challenge:ch,rp:{name:'CIPHER'},user:{id:crypto.getRandomValues(new Uint8Array(16)),name:'owner',displayName:'Owner'},pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'discouraged'},timeout:60000}});LS('gp_wa',b64(c.rawId));bs('Fingerprint registered.');return ok()}
 await navigator.credentials.get({publicKey:{challenge:ch,allowCredentials:[{type:'public-key',id:ub(id)}],userVerification:'required',timeout:60000}});ok()}
 catch(e){const n=e&&e.name;bs(n==='NoAPI'||n==='SecurityError'||n==='NotAllowedError'?'Fingerprint was cancelled or is blocked on this page (it needs your own https link and a phone with a fingerprint or screen lock set up).':'Fingerprint error: '+(n||e),1)}};
 function bad(t){bs(t,1);if(++fails>=3){fails=0;sh('deny')}}
-function ok(){stopCam();$('pp').value='';const w=$('wallc');sh('term');boot();w.classList.remove('lift');w.style.display='block';void w.offsetWidth;setTimeout(()=>w.classList.add('lift'),900);[0,1,2].forEach(i=>setTimeout(()=>beep(110+i*30,.25,.06),900+i*350));setTimeout(()=>{w.style.display='none';w.classList.remove('lift')},3800)}
+function ok(){stopCam();const w=$('wallc');sh('term');boot();w.classList.remove('lift');w.style.display='block';void w.offsetWidth;setTimeout(()=>w.classList.add('lift'),900);[0,1,2].forEach(i=>setTimeout(()=>beep(110+i*30,.25,.06),900+i*350));setTimeout(()=>{w.style.display='none';w.classList.remove('lift')},3800)}
 /* ---------- crypto ---------- */
 const alpha=s=>s.replace(/[^a-z]/gi,'').toLowerCase();
 function shift(t,fn){let i=0;return[...t].map(ch=>{const c=ch.charCodeAt(0),b=c>=65&&c<=90?65:c>=97&&c<=122?97:0;return b?String.fromCharCode((fn(c-b,i++)+26)%26+b):ch}).join('')}
