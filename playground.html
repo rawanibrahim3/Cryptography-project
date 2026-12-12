@@ -601,6 +601,58 @@
     </div>
   </section>
 
+  <section class="tool" id="tool-hash" hidden>
+    <style>
+      #tool-hash #xNote{font-size:14.5px;line-height:1.55;color:#e8e9f0;min-height:6.5em}
+      #tool-hash #xNote b{display:block;color:var(--brown);letter-spacing:.06em;text-transform:uppercase;font-size:12.5px;margin-bottom:3px}
+      #tool-hash .resbox{font-family:var(--mono);word-break:break-all;text-transform:none}
+      #tool-hash .keytext{text-transform:none}
+    </style>
+    <div class="left">
+      <div>
+        <h2>Hash (SHA-256)</h2>
+        <p class="sub">A hash is a one-way fingerprint. Type anything and watch how it becomes 256 bits. There is no key and no decryption.</p>
+      </div>
+      <div>
+        <label for="xText">Message</label>
+        <textarea id="xText" dir="auto" spellcheck="false" maxlength="200" placeholder="Type or paste your text">abc</textarea>
+      </div>
+      <div>
+        <div class="reshead">
+          <span class="lbl">SHA-256 hash</span>
+          <button type="button" class="btn" id="xCopy">Copy</button>
+        </div>
+        <div class="resbox" id="xResult" aria-live="polite"></div>
+        <p class="stat" id="xStat"></p>
+      </div>
+      <div>
+        <label for="xOther">Change something and compare</label>
+        <input type="text" id="xOther" class="keytext" autocomplete="off" spellcheck="false" maxlength="200" value="abd">
+        <div class="resbox" id="xOtherResult" aria-live="polite"></div>
+        <p class="stat" id="xDiff"></p>
+      </div>
+    </div>
+    <div class="right">
+      <svg class="stage" id="xStage" viewBox="0 0 552 560" role="img" aria-label="Animation of the SHA-256 steps"></svg>
+      <p class="note" id="xNote"></p>
+      <div class="ctrl">
+        <button type="button" class="btn play" id="xPlay">Pause</button>
+        <button type="button" class="btn" id="xPrev">&lsaquo; Step</button>
+        <button type="button" class="btn" id="xNext">Step &rsaquo;</button>
+        <button type="button" class="btn" id="xReplay">Replay</button>
+        <div class="speed" role="group" aria-label="Speed">
+          <button type="button" data-s="1" aria-pressed="true">1&times;</button>
+          <button type="button" data-s="2" aria-pressed="false">2&times;</button>
+          <button type="button" data-s="4" aria-pressed="false">4&times;</button>
+        </div>
+      </div>
+      <div class="scrub">
+        <input type="range" id="xScrub" min="0" max="1000" value="0" aria-label="Animation position">
+        <span id="xTime">0:00 / 0:00</span>
+      </div>
+    </div>
+  </section>
+
   <section class="tool" id="tool-hill" hidden>
     <style>
       #tool-hill .lab2{font-family:'Open Sans',sans-serif;font-size:16px;font-weight:700;letter-spacing:.04em;fill:#c4c6d1}
@@ -1370,11 +1422,11 @@
 
 /* ---------- switching between algorithms (one tool at a time) ---------- */
 (() => {
-  const ids = ['caesar', 'vigenere', 'playfair', 'hill', 'des', 'aes', 'rsa'];
+  const ids = ['caesar', 'vigenere', 'playfair', 'hill', 'des', 'aes', 'rsa', 'hash'];
   function show(id) {
     if (!ids.includes(id)) id = 'caesar';
     ids.forEach(i => { document.getElementById('tool-' + i).hidden = i !== id; });
-    const T={caesar:['Caesar Cipher','Classic cipher'],vigenere:['Vigen\u00e8re Cipher','Classic cipher'],playfair:['Playfair Cipher','Classic cipher'],hill:['Hill Cipher','Classic cipher'],des:['DES','Modern cipher'],aes:['AES','Modern cipher'],rsa:['RSA','Modern cipher']};
+    const T={caesar:['Caesar Cipher','Classic cipher'],vigenere:['Vigen\u00e8re Cipher','Classic cipher'],playfair:['Playfair Cipher','Classic cipher'],hill:['Hill Cipher','Classic cipher'],des:['DES','Modern cipher'],aes:['AES','Modern cipher'],rsa:['RSA','Modern cipher'],hash:['SHA-256','Hash function']};
     document.getElementById('ptitle').textContent=T[id][0];document.getElementById('psub').textContent=T[id][1];
     window.dispatchEvent(new CustomEvent('algochange', { detail: id }));
   }
@@ -3228,6 +3280,119 @@
   window.addEventListener('algochange', e => { if (e.detail === 'hill') changed(); else playing = false; });
   window.__hill = { hill, inverse, det, letters };
   buildMatrixInputs(); plan(); restart();
+  requestAnimationFrame(loop);
+})();
+</script>
+<script>
+/* ---------- SHA-256 (with a trace of every step for the animation) ---------- */
+(() => {
+  const $ = q => document.querySelector(q), root = $('#tool-hash'), stage = $('#xStage');
+  const K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+  const rr = (x, n) => (x >>> n) | (x << (32 - n)), hx = v => (v >>> 0).toString(16).padStart(8, '0');
+  function sha(text) {
+    const msg = new TextEncoder().encode(text), len = msg.length, total = ((len + 9 + 63) >> 6) << 6;
+    const m = new Uint8Array(total); m.set(msg); m[len] = 0x80;
+    const dv = new DataView(m.buffer); dv.setUint32(total - 8, Math.floor(len / 0x20000000)); dv.setUint32(total - 4, (len << 3) >>> 0);
+    let H = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+    const blocks = [];
+    for (let o = 0; o < total; o += 64) {
+      const w = []; for (let i = 0; i < 16; i++) w[i] = dv.getUint32(o + i * 4);
+      for (let i = 16; i < 64; i++) { const x = w[i-15], y = w[i-2]; w[i] = (w[i-16] + (rr(x,7) ^ rr(x,18) ^ (x >>> 3)) + w[i-7] + (rr(y,17) ^ rr(y,19) ^ (y >>> 10))) >>> 0; }
+      let [a,b,c,d,e,f,g,h] = H; const rounds = [];
+      for (let i = 0; i < 64; i++) {
+        const t1 = (h + (rr(e,6) ^ rr(e,11) ^ rr(e,25)) + ((e & f) ^ (~e & g)) + K[i] + w[i]) >>> 0;
+        const t2 = ((rr(a,2) ^ rr(a,13) ^ rr(a,22)) + ((a & b) ^ (a & c) ^ (b & c))) >>> 0;
+        h = g; g = f; f = e; e = (d + t1) >>> 0; d = c; c = b; b = a; a = (t1 + t2) >>> 0;
+        rounds.push([a,b,c,d,e,f,g,h]);
+      }
+      H = [a,b,c,d,e,f,g,h].map((v, i) => (H[i] + v) >>> 0);
+      blocks.push({ w, rounds, H: H.slice() });
+    }
+    return { msg, padded: m, blocks, hex: H.map(hx).join('') };
+  }
+
+  let S, stages = [], idx = 0, acc = 0, playing = false, speed = 1, lastTs = 0;
+  const NS = 'http://www.w3.org/2000/svg';
+  const el = (tag, at, text) => { const n = document.createElementNS(NS, tag); for (const k in at) n.setAttribute(k, at[k]); if (text !== undefined) n.textContent = text; stage.appendChild(n); return n; };
+  const txt = (x, y, s, o = {}) => el('text', Object.assign({ x, y, 'text-anchor': 'middle', fill: '#f1f2f6', 'font-family': 'monospace', 'font-size': 14 }, o), s);
+  const cell = (x, y, w, h, label, on) => { el('rect', { x, y, width: w, height: h, rx: 6, fill: on ? '#e3a054' : 'rgba(255,255,255,.1)' }); txt(x + w / 2, y + h / 2 + 5, label, { fill: on ? '#1a1209' : '#f1f2f6', 'font-size': w < 40 ? 12 : 14 }); };
+  const title = s => txt(276, 34, s, { fill: '#9a9cab', 'font-size': 13, 'letter-spacing': '.14em' });
+
+  function plan() {
+    S = sha($('#xText').value);
+    stages = [{ t: 'bytes', d: 2.5 }, { t: 'pad', d: 3 }];
+    S.blocks.forEach((b, n) => { stages.push({ t: 'words', n, d: 2.5 }); for (let i = 0; i < 64; i++) stages.push({ t: 'round', n, i, d: i < 4 ? 1.4 : 0.25 }); stages.push({ t: 'add', n, d: 2 }); });
+    stages.push({ t: 'done', d: 1 });
+    $('#xResult').textContent = S.hex;
+    $('#xStat').textContent = S.msg.length + ' bytes in, always 256 bits out (' + S.blocks.length + ' block' + (S.blocks.length > 1 ? 's' : '') + ')';
+    compare();
+  }
+  function compare() {
+    const o = sha($('#xOther').value).hex; let bits = 0;
+    for (let i = 0; i < 64; i++) { let x = parseInt(o[i], 16) ^ parseInt(S.hex[i], 16); while (x) { bits += x & 1; x >>= 1; } }
+    $('#xOtherResult').textContent = o;
+    $('#xDiff').textContent = bits ? bits + ' of 256 bits are different (' + Math.round(bits / 2.56) + '%). This is the avalanche effect.' : 'Same input, so exactly the same hash.';
+  }
+  function draw() {
+    stage.innerHTML = ''; const s = stages[idx], b = S.blocks[s.n || 0]; let note;
+    const many = S.blocks.length > 1 ? ' (block ' + ((s.n || 0) + 1) + ' of ' + S.blocks.length + ')' : '';
+    if (s.t === 'bytes') {
+      title('TEXT TO BYTES'); const bs = Array.from(S.msg.slice(0, 48));
+      bs.forEach((v, i) => cell(24 + (i % 8) * 64, 80 + Math.floor(i / 8) * 46, 56, 36, v.toString(16).padStart(2, '0')));
+      if (!bs.length) txt(276, 120, '(empty message)');
+      if (S.msg.length > 48) txt(276, 390, '+ ' + (S.msg.length - 48) + ' more bytes');
+      note = '<b>Step 1 · Bytes</b>The message is read as ' + S.msg.length + ' bytes, shown here in hexadecimal.';
+    } else if (s.t === 'pad') {
+      title('PADDING (FIRST BLOCK)');
+      for (let i = 0; i < 64; i++) cell(24 + (i % 8) * 64, 60 + Math.floor(i / 8) * 46, 56, 36, S.padded[i].toString(16).padStart(2, '0'), i === S.msg.length || (S.blocks.length === 1 && i >= 56));
+      note = '<b>Step 2 · Padding</b>After the message comes the byte 80 (a single 1 bit), then zeros, and the last 8 bytes store the length: ' + S.msg.length * 8 + ' bits.';
+    } else if (s.t === 'words') {
+      title('64 WORDS' + many.toUpperCase());
+      b.w.forEach((v, i) => cell(16 + (i % 6) * 87, 56 + Math.floor(i / 6) * 42, 80, 32, hx(v), i < 16));
+      note = '<b>Step 3 · Message schedule</b>The first 16 words (highlighted) come straight from the block. The other 48 are mixed from earlier words.';
+    } else if (s.t === 'round') {
+      title('ROUND ' + (s.i + 1) + ' OF 64' + many.toUpperCase());
+      b.rounds[s.i].forEach((v, i) => { txt(130, 92 + i * 50, 'abcdefgh'[i], { fill: '#9a9cab', 'font-size': 18 }); cell(160, 66 + i * 50, 230, 38, hx(v), i === 0 || i === 4); });
+      txt(276, 500, 'word ' + hx(b.w[s.i]) + '   constant ' + hx(K[s.i]));
+      el('rect', { x: 60, y: 526, width: 432, height: 8, rx: 4, fill: 'rgba(255,255,255,.12)' }); el('rect', { x: 60, y: 526, width: 432 * (s.i + 1) / 64, height: 8, rx: 4, fill: '#e3a054' });
+      note = '<b>Step 4 · Compression</b>The values shift down one place. Only a and e (highlighted) get new numbers, made with rotations, XOR and addition.';
+    } else {
+      title(s.t === 'done' ? 'FINAL HASH' : 'ADD TO THE HASH VALUE' + many.toUpperCase());
+      const H = s.t === 'done' ? S.blocks[S.blocks.length - 1].H : b.H;
+      H.forEach((v, i) => cell(96 + (i % 2) * 190, 90 + Math.floor(i / 2) * 70, 170, 46, hx(v), s.t === 'done'));
+      note = s.t === 'done' ? '<b>Result</b>The eight words written in order are the SHA-256 hash.' : '<b>Step 5 · Add</b>The result of the 64 rounds is added to the previous hash value.';
+    }
+    $('#xNote').innerHTML = note;
+    $('#xScrub').value = Math.round(idx / (stages.length - 1) * 1000);
+    const total = stages.reduce((a, x) => a + x.d, 0), now = stages.slice(0, idx).reduce((a, x) => a + x.d, 0) + acc, f = v => Math.floor(v / 60) + ':' + String(Math.floor(v % 60)).padStart(2, '0');
+    $('#xTime').textContent = f(now) + ' / ' + f(total);
+    $('#xPlay').textContent = playing ? 'Pause' : idx === stages.length - 1 ? 'Replay' : 'Play';
+  }
+  function go(i, play) { idx = Math.max(0, Math.min(stages.length - 1, i)); acc = 0; playing = play; lastTs = 0; draw(); }
+  function loop(ts) {
+    if (playing && !root.hidden) {
+      if (lastTs) acc += (ts - lastTs) / 1000 * speed; lastTs = ts;
+      if (acc >= stages[idx].d) { acc = 0; if (idx < stages.length - 1) idx++; else playing = false; draw(); }
+    } else lastTs = 0;
+    requestAnimationFrame(loop);
+  }
+  let timer;
+  $('#xText').addEventListener('input', () => { plan(); clearTimeout(timer); timer = setTimeout(() => go(0, true), 300); go(0, false); });
+  $('#xOther').addEventListener('input', compare);
+  $('#xPlay').addEventListener('click', () => { if (playing) { playing = false; draw(); } else go(idx === stages.length - 1 ? 0 : idx, true); });
+  $('#xPrev').addEventListener('click', () => go(idx - 1, false));
+  $('#xNext').addEventListener('click', () => go(idx + 1, false));
+  $('#xReplay').addEventListener('click', () => go(0, true));
+  $('#xScrub').addEventListener('input', e => go(Math.round(e.target.value / 1000 * (stages.length - 1)), false));
+  root.querySelectorAll('.speed button').forEach(bt => bt.addEventListener('click', () => { speed = +bt.dataset.s; root.querySelectorAll('.speed button').forEach(x => x.setAttribute('aria-pressed', x === bt)); }));
+  $('#xCopy').addEventListener('click', async () => {
+    const btn = $('#xCopy'); let ok = false;
+    try { await navigator.clipboard.writeText(S.hex); ok = true; } catch (e) { const r = document.createRange(); r.selectNodeContents($('#xResult')); getSelection().removeAllRanges(); getSelection().addRange(r); }
+    btn.textContent = ok ? 'Copied' : 'Select and copy'; setTimeout(() => btn.textContent = 'Copy', 1400);
+  });
+  window.addEventListener('algochange', e => { if (e.detail === 'hash') go(0, true); else playing = false; });
+  window.__sha = t => sha(t).hex;
+  plan(); go(0, location.hash === '#hash');
   requestAnimationFrame(loop);
 })();
 </script>

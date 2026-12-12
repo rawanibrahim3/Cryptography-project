@@ -89,7 +89,7 @@ button.b{cursor:pointer;background:#0e2a47;width:auto;margin:6px 6px 0 0}button.
 @keyframes bsc{from{top:6%}to{top:94%}}
 #bio .ring video:not([hidden])~.ico{display:none}#bio .ring video:not([hidden])~.ln{display:block}
 #bio .st{min-height:1.5em;margin:14px 0 4px;font-size:.92rem;color:#8fe0a0}#bio .st.er{color:#ff9a9a}
-#bio .ch{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+#bio .ch{display:grid;grid-template-columns:1fr;gap:12px;margin-top:14px}
 #bio .ch button.b{margin:0;width:100%;display:flex;flex-direction:column;align-items:center;gap:10px;padding:18px 8px;border-radius:16px;background:#2f313b;border:1px solid rgba(255,255,255,.1);color:#f6f1e8;font:700 14px 'DM Sans',sans-serif;transition:.2s}
 #bio .ch button.b svg{width:38px;height:38px;stroke:#e3a054;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 #bio .ch button.b:hover,#bio .ch button.b:focus-visible{border-color:#e3a054;transform:translateY(-3px);box-shadow:0 8px 20px rgba(0,0,0,.3);outline:0}
@@ -101,7 +101,7 @@ button.b{cursor:pointer;background:#0e2a47;width:auto;margin:6px 6px 0 0}button.
 <button class="k" id="k" aria-label="More"></button></section>
 <div id="wallc" role="img" aria-label="Cold case wall"></div>
 
-<section id="bio" class="scr"><div class="box"><div class="bl">CG</div><h2>VERIFY IT'S YOU</h2><p class="m">Choose how to unlock</p><div class="ring"><video id="v" playsinline muted hidden></video><span class="ico"><svg viewBox="0 0 64 64"><path d="M16 26c2-9 9-15 17-15s16 6 17 15M12 40c0-4 0-8 1-11M52 30c1 4 1 9 0 14M20 52c3-5 4-10 4-16 0-5 4-9 9-9s9 4 9 9c0 6-1 12-4 18M32 36c0 7-1 12-4 18M42 50c1-3 2-6 2-9"/></svg></span><i class="ln"></i></div><canvas id="cv" width="24" height="24" hidden></canvas><div class="st" id="bs">Choose how to unlock.</div><div class="ch"><button class="b" id="bw"><svg viewBox="0 0 64 64"><path d="M16 26c2-9 9-15 17-15s16 6 17 15M12 40c0-4 0-8 1-11M52 30c1 4 1 9 0 14M20 52c3-5 4-10 4-16 0-5 4-9 9-9s9 4 9 9c0 6-1 12-4 18M32 36c0 7-1 12-4 18M42 50c1-3 2-6 2-9"/></svg>Fingerprint</button><button class="b" id="bf"><svg viewBox="0 0 64 64"><path d="M8 20V12a4 4 0 0 1 4-4h8M44 8h8a4 4 0 0 1 4 4v8M56 44v8a4 4 0 0 1-4 4h-8M20 56h-8a4 4 0 0 1-4-4v-8"/><circle cx="32" cy="27" r="8"/><path d="M17 49c2-8 9-12 15-12s13 4 15 12"/></svg>Scan face</button></div><button class="b" id="bx">Cancel</button></div></section>
+<section id="bio" class="scr"><div class="box"><div class="bl">CG</div><h2>VERIFY IT'S YOU</h2><p class="m">Unlock with your face</p><div class="ring"><video id="v" playsinline muted hidden></video><span class="ico"><svg viewBox="0 0 64 64"><path d="M8 20V12a4 4 0 0 1 4-4h8M44 8h8a4 4 0 0 1 4 4v8M56 44v8a4 4 0 0 1-4 4h-8M20 56h-8a4 4 0 0 1-4-4v-8"/><circle cx="32" cy="27" r="8"/><path d="M17 49c2-8 9-12 15-12s13 4 15 12"/></svg></span><i class="ln"></i></div><canvas id="cv" width="24" height="24" hidden></canvas><div class="st" id="bs">Press Scan face to start.</div><div class="ch"><button class="b" id="bf"><svg viewBox="0 0 64 64"><path d="M8 20V12a4 4 0 0 1 4-4h8M44 8h8a4 4 0 0 1 4 4v8M56 44v8a4 4 0 0 1-4 4h-8M20 56h-8a4 4 0 0 1-4-4v-8"/><circle cx="32" cy="27" r="8"/><path d="M17 49c2-8 9-12 15-12s13 4 15 12"/></svg>Scan face</button></div><button class="b" id="bx">Cancel</button></div></section>
 
 <section id="deny" class="scr"><div class="box" style="text-align:center"><h2 style="color:var(--r)">ACCESS DENIED</h2><p>Verification could not be completed. This attempt has been logged locally.</p><button class="b" id="dx">Return</button></div></section>
 
@@ -180,29 +180,61 @@ switch(id){case'caesar':return caesar(t,mod(parseInt(k)||0,26),d);case'vig':if(!
 $('lk').onclick=()=>sh('puz');
 /* ---------- audio ---------- */
 let AC;function beep(f,d=.12,v=.04){try{AC=AC||new AudioContext();const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f;o.type='sine';g.gain.value=v;g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+d);o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
-/* ---------- biometric (local demo matcher) ---------- */
-let stream=null,fails=0;
-const stopCam=()=>{stream&&stream.getTracks().forEach(t=>t.stop());stream=null;$('v').hidden=true};
-let busy=false;
-let lpT,lp=false;$('k').onpointerdown=()=>{lp=false;lpT=setTimeout(()=>{lp=true;fails=0;bs('Choose how to unlock.');sh('bio')},700)};$('k').onpointerup=$('k').onpointerleave=()=>clearTimeout(lpT);
-$('k').onclick=async()=>{if(lp||busy)return;const ref=LS('gp_ref');if(!ref){fails=0;bs('Camera not started.');sh('bio');return}
-busy=true;$('k').style.opacity='.85';try{if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw{name:'NoAPI'};const v=$('v');stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'user'}},audio:false});v.srcObject=stream;await v.play();if(!v.videoWidth)await new Promise(r=>v.onloadedmetadata=r);const f=await grab();stopCam();if(f&&sm(f,JSON.parse(ref))>=.65)ok()}catch(e){stopCam()}$('k').style.opacity='';busy=false};
-$('bx').onclick=()=>{stopCam();sh('puz')};$('dx').onclick=()=>sh('puz');
+/* ---------- face recognition (face-api.js, runs on this device) ---------- */
+const FA='https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15';
+const MATCH=.5; /* max distance between face descriptors; lower is stricter */
+let stream=null,fails=0,run_=0,libP=null;
 const bs=(t,e)=>{$('bs').textContent=t;$('bs').className='st'+(e?' er':'')};
-function frame(v,W,H){v=v||$('v');W=W||v.videoWidth;H=H||v.videoHeight;const c=$('cv').getContext('2d',{willReadFrequently:true}),s=Math.min(W,H)*.6;c.drawImage(v,(W-s)/2,(H-s)/2,s,s,0,0,24,24);const d=c.getImageData(0,0,24,24).data,o=[];for(let i=0;i<d.length;i+=4)o.push(.3*d[i]+.59*d[i+1]+.11*d[i+2]);const m=o.reduce((a,b)=>a+b)/o.length,z=o.map(x=>x-m),n=Math.hypot(...z);return n<6?null:z.map(x=>x/n)}
-async function grab(){const a=[];await new Promise(r=>setTimeout(r,800));for(let i=0;i<8;i++){await new Promise(r=>setTimeout(r,200));const f=frame();if(f)a.push(f)}if(a.length<3)return null;const m=a[0].map((_,j)=>a.reduce((s,f)=>s+f[j],0)/a.length),n=Math.hypot(...m);return m.map(x=>x/n)}
-$('bf').onclick=async()=>{try{if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw{name:'NoAPI'};bs('Requesting camera permission…');stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'user'}},audio:false});const v=$('v');v.srcObject=stream;v.hidden=false;await v.play();if(!v.videoWidth)await new Promise(r=>v.onloadedmetadata=r);bs('Hold still…');const f=await grab();const th=f&&thumb($('v'),$('v').videoWidth,$('v').videoHeight);stopCam();if(!f)return bs('No clear image. Try better lighting.',1);
-chk(f,th)}catch(e){stopCam();camErr(e)}};
-function thumb(src,W,H){const w=240,h=Math.round(w*H/W),c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(src,0,0,w,h);return c.toDataURL('image/jpeg',.7)}
-const sm=(f,r)=>{const g=f.map((_,i)=>f[(i/24|0)*24+23-i%24]),d=a=>a.reduce((s,x,i)=>s+x*r[i],0);return Math.max(d(f),d(g))};
-function chk(f,th){const ref=LS('gp_ref');if(!ref){LS('gp_ref',JSON.stringify(f));bs('Face and photo saved. From now on the dot checks your face automatically.');return setTimeout(()=>sh('puz'),2200)}
-const r=JSON.parse(ref),sim=sm(f,r);if(sim>=.65)ok();else bad('Face did not match ('+sim.toFixed(2)+').')}
-function camErr(e){const n=e&&e.name,m={NoAPI:'Camera is blocked on this page.',NotAllowedError:'Camera permission was denied or blocked by this page.',NotFoundError:'No camera found.',NotReadableError:'Camera is busy in another app/tab.',SecurityError:'Browser blocked the camera on this page.'};bs((m[n]||'Camera error: '+(n||e))+'',1)}
-$('bw').onclick=async()=>{try{if(!window.PublicKeyCredential||!navigator.credentials)throw{name:'NoAPI'};const id=LS('gp_wa'),ch=crypto.getRandomValues(new Uint8Array(32));bs('Touch the fingerprint sensor…');
-if(!id){const c=await navigator.credentials.create({publicKey:{challenge:ch,rp:{name:'CIPHER'},user:{id:crypto.getRandomValues(new Uint8Array(16)),name:'owner',displayName:'Owner'},pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'discouraged'},timeout:60000}});LS('gp_wa',b64(c.rawId));bs('Fingerprint registered.');return ok()}
-await navigator.credentials.get({publicKey:{challenge:ch,allowCredentials:[{type:'public-key',id:ub(id)}],userVerification:'required',timeout:60000}});ok()}
-catch(e){const n=e&&e.name;bs(n==='NoAPI'||n==='SecurityError'||n==='NotAllowedError'?'Fingerprint was cancelled or is blocked on this page (it needs your own https link and a phone with a fingerprint or screen lock set up).':'Fingerprint error: '+(n||e),1)}};
-function bad(t){bs(t,1);if(++fails>=3){fails=0;sh('deny')}}
+const stopCam=()=>{run_++;stream&&stream.getTracks().forEach(t=>t.stop());stream=null;$('v').srcObject=null;$('v').hidden=true};
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+function loadLib(){return libP||(libP=(async()=>{if(!window.faceapi)await new Promise((ok_,no)=>{const x=document.createElement('script');x.src=FA+'/dist/face-api.js';x.onload=ok_;x.onerror=()=>{x.remove();no({name:'NoLib'})};document.head.appendChild(x)});
+ const n=faceapi.nets,m=FA+'/model/';await Promise.all([n.tinyFaceDetector.loadFromUri(m),n.faceLandmark68Net.loadFromUri(m),n.faceRecognitionNet.loadFromUri(m)])})().catch(e=>{libP=null;throw e&&e.name==='NoLib'?e:{name:'NoLib'}}))}
+const dist=(a,b)=>Math.hypot(...a.map((x,i)=>x-b[i]));
+const best=(d,refs)=>Math.min(...refs.map(r=>dist(d,r)));
+const refs=()=>{try{const r=JSON.parse(LS('gp_face'));return Array.isArray(r)&&r.length&&r.every(x=>x.length===128)?r:null}catch(e){return null}};
+/* head turn from the 68 landmarks: where the nose tip sits between the two jaw edges (0.5 = facing forward) */
+const yaw=lm=>{const p=lm.positions;return(p[30].x-p[0].x)/(p[16].x-p[0].x)};
+async function look(v){const a=await faceapi.detectAllFaces(v,new faceapi.TinyFaceDetectorOptions({inputSize:416,scoreThreshold:.5})).withFaceLandmarks().withFaceDescriptors();
+ if(!a.length)return{msg:'No face found. Look at the camera in good light.'};
+ if(a.length>1)return{msg:'Only one person in front of the camera.'};
+ const f=a[0];if(f.detection.box.width<v.videoWidth*.2)return{msg:'Move closer to the camera.'};
+ return{d:Array.from(f.descriptor),y:yaw(f.landmarks)}}
+async function scanFace(){stopCam();const me=run_,alive=()=>me===run_;const v=$('v');
+ try{if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw{name:'NoAPI'};
+  bs('Allow the camera when your browser asks…');
+  /* ask for the camera first, straight from the tap, so the permission prompt is never skipped */
+  const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:false});
+  if(!alive()){s.getTracks().forEach(t=>t.stop());return}
+  stream=s;v.muted=true;v.setAttribute('playsinline','');v.hidden=false;v.srcObject=s;await v.play();
+  for(let i=0;i<50&&!v.videoWidth&&alive();i++)await wait(100);
+  if(!alive())return;if(!v.videoWidth)throw{name:'NoVideo'};
+  bs('Loading face recognition (first time takes a few seconds)…');await loadLib();if(!alive())return;
+  const saved=refs(),got=[];let end=Date.now()+25000,turn=null,seen=0;
+  while(alive()&&Date.now()<end){const f=await look(v);if(!alive())return;
+   if(!f.d){bs(f.msg,1);await wait(150);continue}
+   if(!turn){ /* step 1: collect frontal samples */
+    if(Math.abs(f.y-.5)>.09){bs('Look straight at the camera.');await wait(100);continue}
+    got.push(f.d);bs((saved?'Checking your face… ':'Registering your face… ')+got.length+'/'+(saved?3:5));
+    if(got.length>=(saved?3:5)){
+     if(saved){const s_=got.reduce((t,d)=>t+best(d,saved),0)/got.length;if(s_>MATCH){stopCam();return bad('This face is not the registered one.')}}
+     else if(got.some(d=>dist(d,got[0])>MATCH)){got.length=0;bs('Hold still, one person only.',1)}
+     if(got.length){turn=Math.random()<.5?'left':'right';end=Date.now()+12000}}}
+   else{ /* step 2: liveness, a flat photo cannot turn its head */
+    bs('Now slowly turn your head to your '+turn+'.');
+    const turned=turn==='left'?f.y>.64:f.y<.36;
+    if(turned&&best(f.d,saved||got)<.68){if(++seen>=2){if(!saved){LS('gp_face',JSON.stringify(got));if(!refs()){stopCam();return bs('Your browser blocks storage (private mode?). The face was not saved.',1)}LS('gp_ref',null);LS('gp_wa',null)}
+      stopCam();fails=0;return ok()}}}
+   await wait(100)}
+  if(alive()){stopCam();bs(turn?'Head turn not detected. Press Scan face to try again.':'Could not read your face in time. Try better light, then press Scan face.',1)}}
+ catch(e){if(alive()){stopCam();camErr(e)}}}
+function openBio(){bs('Press Scan face to start.');sh('bio');scanFace()}
+let lpT,lp=false;$('k').onpointerdown=()=>{lp=false;lpT=setTimeout(()=>{lp=true;fails=0;openBio()},700)};$('k').onpointerup=$('k').onpointerleave=()=>clearTimeout(lpT);$('k').oncontextmenu=e=>e.preventDefault();
+$('k').onclick=()=>{if(lp){lp=false;return}fails=0;openBio()};
+$('bf').onclick=scanFace;
+$('bx').onclick=()=>{stopCam();sh('puz')};$('dx').onclick=()=>sh('puz');
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&stream){stopCam();bs('Scan stopped. Press Scan face to try again.',1)}});
+function camErr(e){const n=e&&e.name,m={NoAPI:'This browser blocks the camera. Open the https link directly in Chrome or Safari (not inside WhatsApp, Instagram or Messenger).',NotAllowedError:'Camera permission is blocked. Allow it for this site and for the browser in your phone settings, then try again.',NotFoundError:'No camera found.',NotReadableError:'The camera is busy in another app or tab. Close it and try again.',SecurityError:'The browser blocked the camera on this page.',NoVideo:'The camera opened but sent no picture. Close other camera apps and try again.',NoLib:'Could not load face recognition. Check your internet connection (or ad blocker) and try again.'};bs(m[n]||'Camera error: '+(n||e),1)}
+function bad(t){bs(t+' Press Scan face to try again.',1);if(++fails>=3){fails=0;sh('deny')}}
 function ok(){stopCam();const w=$('wallc');sh('term');boot();w.classList.remove('lift');w.style.display='block';void w.offsetWidth;setTimeout(()=>w.classList.add('lift'),900);[0,1,2].forEach(i=>setTimeout(()=>beep(110+i*30,.25,.06),900+i*350));setTimeout(()=>{w.style.display='none';w.classList.remove('lift')},3800)}
 /* ---------- crypto ---------- */
 const alpha=s=>s.replace(/[^a-z]/gi,'').toLowerCase();

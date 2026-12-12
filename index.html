@@ -225,7 +225,10 @@ function detectType(u){
  if(isSVG(u))return 'svg';
  if(u.length>5&&u[0]===0x25&&u[1]===0x50&&u[2]===0x44&&u[3]===0x46&&u[4]===0x2D)return 'pdf';
  if(u.length>30&&u[0]===0x50&&u[1]===0x4B&&u[2]===3&&u[3]===4){const z=zipInfo(u,0);if(z){if(z.names.some(n=>/^word\//.test(n)))return 'docx';if(z.names.some(n=>/^xl\//.test(n)))return 'xlsx';if(z.names.some(n=>/^ppt\//.test(n)))return 'pptx'}return 'zip'}
+ if(u.length>512&&u[0]===0xD0&&u[1]===0xCF&&u[2]===0x11&&u[3]===0xE0)return 'ole';
+ if(u.length>76&&u[0]===0x4C&&u[1]===0&&u[4]===1&&u[5]===0x14&&u[6]===2)return 'lnk';
  if(u.length>64&&u[0]===0x4D&&u[1]===0x5A)return 'exe';
+ if(u.length>32&&(latin(u.subarray(4,8))==='ftyp'||latin(u.subarray(0,3))==='ID3'||latin(u.subarray(0,4))==='OggS'||latin(u.subarray(0,4))==='fLaC'||(latin(u.subarray(0,4))==='RIFF'&&/^(WAVE|AVI )/.test(latin(u.subarray(8,12))))||(u[0]===0x1A&&u[1]===0x45&&u[2]===0xDF&&u[3]===0xA3)))return 'media';
  if(u.length>20&&u[0]===0x7F&&u[1]===0x45&&u[2]===0x4C&&u[3]===0x46)return 'elf';
  return null}
 function parsePNG(u){const dv=new DataView(u.buffer,u.byteOffset,u.byteLength);let p=8;const chunks=[];let end=null,bad=false;
@@ -280,9 +283,12 @@ function structure(u,fname){
  const F=[];const add=(sev,ar,en)=>F.push({sev,ar,en});
  const ext=((fname||'').split('.').pop()||'').toLowerCase();
  const type=detectType(u);let end=null;const meta=[];
- const extMap={svg:'svg',png:'png',jpg:'jpeg',jpeg:'jpeg',jfif:'jpeg',gif:'gif',bmp:'bmp',webp:'webp',pdf:'pdf',zip:'zip',docx:'docx',xlsx:'xlsx',pptx:'pptx',exe:'exe',dll:'exe',elf:'elf'};
+ const extMap={svg:'svg',png:'png',jpg:'jpeg',jpeg:'jpeg',jfif:'jpeg',gif:'gif',bmp:'bmp',webp:'webp',pdf:'pdf',zip:'zip',docx:'docx',xlsx:'xlsx',pptx:'pptx',exe:'exe',dll:'exe',elf:'elf',mp4:'media',m4a:'media',m4v:'media',mov:'media',mp3:'media',ogg:'media',wav:'media',avi:'media',mkv:'media',webm:'media',flac:'media',doc:'ole',xls:'ole',ppt:'ole',msi:'ole',msg:'ole',lnk:'lnk'};
+ if(!type&&isText(u)){if(extMap[ext])add('med',`الامتداد .${ext} مش بيطابق محتوى الملف (نص).`,`The extension .${ext} does not match the real file type (plain text).`);return{type:'text',end,meta,F,ext,doc:true}}
  if(!type){add('med','الملف مش بصيغة معروفة (صورة أو PDF أو ZIP أو Office أو EXE) من أول بايتات فيه.','The file does not start like a known file format (image, PDF, ZIP, Office or EXE).');return{type,end,meta,F,ext}}
  if(extMap[ext]&&extMap[ext]!==type&&!(extMap[ext]==='zip'&&['docx','xlsx','pptx'].includes(type)))add('med',`الامتداد .${ext} مش بيطابق النوع الحقيقي للملف (${type.toUpperCase()}). ده أسلوب شائع لتمويه الملفات.`,`The extension .${ext} does not match the real file type (${type.toUpperCase()}). A common disguise trick.`);
+ if(type==='ole')return{type,end,meta,F,ext,doc:true};
+ if(type==='lnk'){add('med','اختصار ويندوز (LNK): بيستخدم كتير في تشغيل أوامر من غير ما المستخدم ياخد باله.','Windows shortcut (LNK): often used to run commands without the user noticing.');return{type,end,meta,F,ext,doc:true}}
  if(['pdf','zip','docx','xlsx','pptx','exe','elf'].includes(type)){F.push(...scanDoc(u,type));return{type,end,meta,F,ext,doc:true}}
  if(type==='svg'){F.push(...scanSVG(u));return{type,end,meta,F,ext}}
  if(type==='png'){const r=parsePNG(u);end=r.end;const std='IHDR PLTE IDAT IEND tRNS cHRM gAMA iCCP sBIT sRGB bKGD hIST pHYs sPLT tIME iTXt tEXt zTXt eXIf acTL fcTL fdAT cICP mDCV'.split(' ');
@@ -310,7 +316,7 @@ function scanDoc(u,type){const F=[],add=(sev,ar,en,tg)=>F.push({sev,ar,en,tg});c
   else{const nm=z.names,bad=nm.filter(n=>DANGER.test(n));
    if(bad.length)add('high',`الأرشيف فيه ملفات تنفيذية أو سكريبتات: ${bad.slice(0,3).join(', ')}.`,`The archive contains executables or scripts: ${bad.slice(0,3).join(', ')}.`,'exe');
    if(nm.some(n=>/vbaProject\.bin$/i.test(n)))add('high','فيه ماكرو VBA (vbaProject.bin).','The document contains a VBA macro (vbaProject.bin).','macro');
-   if(nm.some(n=>/(^|\/)embeddings\//i.test(n)))add('med','فيه كائنات مدفونة جوه المستند (embeddings).','The document contains embedded objects (embeddings).','macro');
+   if(nm.some(n=>/(^|\/)embeddings\/[^\/]/i.test(n)))add('med','فيه كائنات مدفونة جوه المستند (embeddings).','The document contains embedded objects (embeddings).','macro');
    if(nm.some(n=>/activeX/i.test(n)))add('med','فيه عناصر ActiveX.','The document contains ActiveX controls.','macro');
    if(nm.some(n=>/(^|\/)\.\.[\/\\]|^[\/\\]/.test(n)))add('high','فيه أسماء ملفات بمسار خطير (../) ممكن تكتب ملفات برة المجلد (Zip Slip).','File names with ../ paths can write files outside the target folder (Zip Slip).');
    if(z.enc)add('low',`${z.enc} ملف جوه الأرشيف مشفّر بباسورد وما نقدرش نفحصه.`,`${z.enc} file(s) in the archive are password-protected and cannot be inspected.`)}}
@@ -353,7 +359,7 @@ function embedded(u,end,meta){
    if(bad.length)F.push({sev:'high',tg:'arch',ar:`الأرشيف فيه ملفات خطيرة: ${bad.slice(0,4).join('، ')}.`,en:`The archive contains risky files: ${bad.slice(0,4).join(', ')}.`});
    if(h.zip.enc)F.push({sev:'med',tg:'arch',ar:`الأرشيف فيه ${h.zip.enc} ملف محمي بكلمة سر (بيتستخدم لتفادي الفحص).`,en:`${h.zip.enc} archive entries are password-protected (used to dodge scanners).`})}}
  const seen=new Set();
- for(const p of PATS){const key=p[0];if(seen.has(key))continue;let at=-1,first=-1,i=-1,c=0;
+ for(const p of PATS){const key=p[0];if(p[3]==='test'||seen.has(key))continue;let at=-1,first=-1,i=-1,c=0;
   while(c++<200&&(i=lo.indexOf(key,i+1))>=0){if(first<0)first=i;if(regionOf(i,end,meta)!=='data'){at=i;break}}
   const pos=at>=0?at:first;if(pos<0)continue;const rg=regionOf(pos,end,meta);if(rg==='data'&&key.length<7)continue;seen.add(key);const R=RN[rg];
   F.push({sev:p[3]==='test'||rg==='data'?'med':'high',tg:p[3],ar:`لقيت نص مريب "${key}" (${p[1]}) عند الإزاحة ${pos} (${R[0]}).`,en:`Found suspicious text "${key}" (${p[2]}) at offset ${pos} (${R[1]}).`})}
@@ -497,6 +503,221 @@ function classify(F){const S={};for(const f of F){if(f.sev==='info')continue;con
 const $=s=>document.querySelector(s);let L='ar',last=null;const t=(a,e)=>L==='ar'?a:e;
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const SEVL={high:['خطير','High'],med:['مشبوه','Suspicious'],low:['ملاحظة','Note'],info:['معلومة','Info']};
+/* ===== recursive inspection engine: signatures, archive extraction, limits, logging ===== */
+const LIM={depth:4,files:500,entry:50*1048576,total:200*1048576,ratio:200,input:100*1048576};
+const EICAR='X5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*';
+function textOf(u){if(u[0]===0xFF&&u[1]===0xFE)return new TextDecoder('utf-16le').decode(u);if(u[0]===0xFE&&u[1]===0xFF)return new TextDecoder('utf-16be').decode(u);return latin(u[0]===0xEF&&u[1]===0xBB&&u[2]===0xBF?u.subarray(3):u)}
+function isText(u){if(!u.length)return false;if((u[0]===0xFF&&u[1]===0xFE)||(u[0]===0xFE&&u[1]===0xFF))return true;const n=Math.min(u.length,8192);let bad=0;for(let i=0;i<n;i++){const b=u[i];if(b===0)return false;if(b<32&&b!==9&&b!==10&&b!==12&&b!==13&&b!==26)bad++}return bad/n<0.02}
+function sigScan(u){const s=textOf(u),i=s.indexOf(EICAR);if(i<0)return[];
+ const strict=i===0&&u.length<=300&&/^[\s\x1a]*$/.test(s.slice(EICAR.length));
+ return[{sev:strict?'high':'med',eng:'sig',tg:'test',ar:strict?'تم اكتشاف توقيع EICAR: ده ملف اختبار مضاد الفيروسات القياسي (مش مالوير حقيقي).':`لقيت نص توقيع EICAR جوه الملف عند الإزاحة ${i}.`,en:strict?'EICAR signature detected: this is the standard antivirus test file (not real malware).':`EICAR signature string found inside the file at offset ${i}.`}]}
+
+/* ---- ZIP reader (central directory) ---- */
+function zipList(u){if(u.length<22)return null;const dv=new DataView(u.buffer,u.byteOffset,u.byteLength);
+ for(let ei=u.length-22;ei>=Math.max(0,u.length-65557);ei--){if(dv.getUint32(ei,true)!==0x06054b50)continue;
+  const cnt=dv.getUint16(ei+10,true),size=dv.getUint32(ei+12,true),off=dv.getUint32(ei+16,true);
+  if(cnt===0xFFFF||size===0xFFFFFFFF||off===0xFFFFFFFF)return{entries:[],zip64:true};
+  const pre=ei-size-off;if(pre<0)continue;let p=pre+off;const entries=[];
+  if(cnt&&(p+46>u.length||dv.getUint32(p,true)!==0x02014b50))continue;
+  while(entries.length<cnt&&p+46<=ei&&dv.getUint32(p,true)===0x02014b50){
+   const flags=dv.getUint16(p+8,true),method=dv.getUint16(p+10,true),crc=dv.getUint32(p+16,true),csize=dv.getUint32(p+20,true),usize=dv.getUint32(p+24,true),nl=dv.getUint16(p+28,true),xl=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true),lh=pre+dv.getUint32(p+42,true);
+   const name=new TextDecoder().decode(u.subarray(p+46,p+46+nl));let data=null;
+   if(lh+30<=u.length&&dv.getUint32(lh,true)===0x04034b50){const a=lh+30+dv.getUint16(lh+26,true)+dv.getUint16(lh+28,true);if(a+csize<=u.length)data=u.subarray(a,a+csize)}
+   entries.push({name,flags,method,crc,csize,usize,data,lh});p+=46+nl+xl+cl}
+  return{entries,partial:entries.length!==cnt}}
+ return null}
+/* streaming decompression that stops as soon as the output passes the limit */
+async function inflate(data,format,max){const rd=new Blob([data]).stream().pipeThrough(new DecompressionStream(format)).getReader();const parts=[];let n=0;
+ for(;;){const{done,value}=await rd.read();if(done)break;n+=value.length;if(n>max){rd.cancel().catch(()=>{});return{over:true}}parts.push(value)}
+ const out=new Uint8Array(n);let o=0;for(const c of parts){out.set(c,o);o+=c.length}return{out}}
+const badPath=n=>/(^|[\/\\])\.\.([\/\\]|$)|^[\/\\]|^[a-zA-Z]:|\0/.test(n);
+
+/* ---- rule hits become findings that count in the score ---- */
+const RSEV={Embedded_PE_DOS_Stub:'med',Base64_Encoded_PE:'high',PowerShell_Download_Or_Encoded:'med',Command_Shell_Execution:'med',PHP_WebShell_Eval:'high',Script_Injection:'med',PDF_Active_Content:'med',Office_Macro_VBA:'med',Process_Injection_APIs:'high',Downloader_APIs:'med',Keylogger_APIs:'high',Ransomware_Indicators:'high',Persistence_Run_Key_Or_Task:'med',UPX_Packed:'med'};
+function ruleFinding(x,type){let sev=RSEV[x.n];
+ if(!sev)return null; /* EICAR_Test_File is scored by the signature engine */
+ if(x.n==='Embedded_PE_DOS_Stub'&&type==='exe')return null;
+ if(x.n==='PDF_Active_Content'&&type!=='pdf')return null;
+ if(x.n==='Script_Injection'&&(type==='svg'||type==='text'))sev='low';
+ return{sev,eng:'yara',ar:`قاعدة ${x.n} اتطابقت: ${x.ar}.`,en:`Rule ${x.n} matched: ${x.en}.`}}
+
+const newCtx=()=>({files:0,total:0,stop:false,findings:[],rules:[],log:[],ran:{sig:0,meta:0,str:0,hid:0,yara:0},known:null});
+function skipped(ctx,path,ar,en,sev='med'){ctx.findings.push({sev,eng:'str',incomplete:true,ar:`[${path}] لم يتم فحصه: ${ar}`,en:`[${path}] NOT inspected: ${en}`});ctx.log.push(path+' | NOT SCANNED | '+en);console.warn('[scan]',path,'NOT SCANNED:',en)}
+
+/* ===== deep layers: script behaviour, decoded payloads, PDF streams, Office macros, TAR, hidden ZIP entries ===== */
+/* undo the usual tricks before matching: cmd carets, PowerShell backticks, "po"+"wer" string splitting */
+const deobf=t=>t.replace(/[`^](?=[a-z])/gi,'').replace(/(["'])\s*[+&]\s*\1/g,'').toLowerCase();
+const BEH=[
+ ['PowerShell_Hidden_Or_Encoded','high',/powershell(\.exe)?[^\n]{0,200}\s-(e|ec|enc|encodedcommand)\s+[a-z0-9+\/=]{20,}|powershell(\.exe)?[^\n]{0,200}-w(indowstyle)?\s+h(idden)?\b/,'PowerShell بيشتغل مستخبي أو بأمر مشفّر','PowerShell running hidden or with an encoded command'],
+ ['Download_And_Execute','high',/(\biex\b|invoke-expression)[^\n]{0,200}(downloadstring|downloaddata|invoke-webrequest|\biwr\b|\birm\b|invoke-restmethod)|(downloadstring|invoke-webrequest|\biwr\b|\birm\b)[^\n]{0,200}\|\s*(iex|invoke-expression)|\b(curl|wget)\b[^\n|]{0,200}\|\s*(sudo\s+)?(ba)?sh\b/,'تحميل من الإنترنت وتشغيل مباشر','downloads from the internet and runs it immediately'],
+ ['Reverse_Shell','high',/(ba)?sh\s+-i\s*>&\s*\/dev\/tcp\/|\bnc(at)?\b[^\n]{0,60}\s-e\s+\/?(bin\/)?(ba)?sh|new-object\s+(system\.)?net\.sockets\.tcpclient|socket\.socket\([\s\S]{0,400}(os\.dup2|subprocess\.(call|popen))/,'اتصال عكسي بيدي المهاجم تحكم','reverse shell giving an attacker control'],
+ ['Destructive_Commands','high',/vssadmin(\.exe)?\s+delete\s+shadows|wmic\s+shadowcopy\s+delete|bcdedit[^\n]{0,80}recoveryenabled\s+no|\brm\s+-rf\s+(\/|~)(\s|\*|$)|\bformat\s+c:|wevtutil(\.exe)?\s+cl\s/,'أوامر تدمير أو مسح نسخ الاسترجاع','destructive commands or deleting recovery copies'],
+ ['Disable_Protection','high',/set-mppreference[^\n]{0,120}-disable|add-mppreference[^\n]{0,120}-exclusion|netsh\s+(advfirewall|firewall)[^\n]{0,80}(state\s+off|disable)/,'بيعطّل الحماية أو الجدار الناري','turns off antivirus or the firewall'],
+ ['LOLBin_Download','high',/certutil(\.exe)?[^\n]{0,80}-urlcache|bitsadmin(\.exe)?[^\n]{0,80}\/transfer|mshta(\.exe)?\s+["']?(https?:|javascript:|vbscript:)|regsvr32(\.exe)?[^\n]{0,80}\/i:\s*https?:|rundll32(\.exe)?\s+javascript:/,'استغلال أدوات ويندوز في تحميل أو تشغيل كود','abuses Windows tools to fetch or run code'],
+ ['Credential_Theft','high',/sekurlsa::|lsadump::|invoke-mimikatz|procdump[^\n]{0,80}lsass/,'محاولة سرقة كلمات السر من ويندوز','attempts to steal Windows credentials'],
+ ['Script_Dropper','high',/wscript\.shell[\s\S]{0,400}\.(run|exec)\b|adodb\.stream[\s\S]{0,400}savetofile/,'سكريبت ويندوز بيشغّل أوامر أو بيكتب ملفات','Windows script that runs commands or writes files'],
+ ['HTML_Smuggling','med',/atob\([\s\S]{0,800}new\s+blob\([\s\S]{0,800}(\.download\s*=|mssaveoropenblob)/,'صفحة بتبني ملف من Base64 وتنزّله (HTML smuggling)','builds a file from Base64 and downloads it (HTML smuggling)'],
+ ['Obfuscated_Eval','med',/(eval|execute|executeglobal)\s*\(\s*(atob|unescape|string\.fromcharcode|strreverse|chr)\s*\(/,'تنفيذ كود متخبّي','runs disguised code'],
+ ['Crypto_Miner','med',/stratum\+(tcp|ssl):\/\//,'تعدين عملات على جهاز الضحية','cryptocurrency miner'],
+ ['Macro_Auto_Run','high',/(sub|function)\s+(autoopen|auto_open|document_open|workbook_open|autoexec)\b[\s\S]*?(\bshell\b|createobject|urldownloadtofile|powershell)|(\bshell\b|createobject|urldownloadtofile|powershell)[\s\S]*?(sub|function)\s+(autoopen|auto_open|document_open|workbook_open|autoexec)\b/,'ماكرو بيشتغل لوحده وبينفّذ أوامر','auto-running macro that executes commands']];
+function behaviour(t){const n=deobf(t.slice(0,3000000));return BEH.filter(b=>b[2].test(n)).map(b=>({sev:b[1],eng:'yara',rule:b[0],ar:`قاعدة سلوك ${b[0]}: ${b[3]}.`,en:`Behaviour rule ${b[0]}: ${b[4]}.`}))}
+const wideStrings=u=>(latin(u.subarray(0,3000000)).match(/(?:[\x20-\x7e]\x00){6,}/g)||[]).map(x=>x.replace(/\x00/g,'')).join('\n');
+
+/* ---- names that try to fool the user ---- */
+function nameChecks(name){const F=[],add=(sev,ar,en)=>F.push({sev,eng:'sig',ar,en});
+ if(/[\u202a-\u202e\u2066-\u2069]/.test(name))add('high','اسم الملف فيه رموز بتعكس اتجاه الكتابة عشان تخبّي الامتداد الحقيقي.','The file name uses text-direction characters to hide its real extension.');
+ if(/\.(pdf|docx?|xlsx?|pptx?|jpe?g|png|gif|txt|mp[34]|zip)\s*\.(exe|scr|js|jse|vbs|vbe|ps1|bat|cmd|lnk|hta|jar|msi|wsf|com|pif)$/i.test(name))add('high','امتداد مزدوج: الملف شكله مستند أو صورة وهو في الحقيقة برنامج.','Double extension: looks like a document or picture but is really a program.');
+ else if(/\.(exe|scr|js|jse|vbs|vbe|ps1|bat|cmd|lnk|hta|jar|msi|wsf|com|pif)$/i.test(name))add('low','الامتداد ده بيشغّل كود على الجهاز.','This file type runs code when opened.');
+ return F}
+
+/* ---- hidden encodings ---- */
+function decodedCandidates(u){if(!u.length)return[];const t=textOf(u.subarray(0,3000000)),out=[];
+ const push=(kind,at,d)=>{if(out.length<40&&d.length>=8)out.push({kind,at,d})};
+ for(const m of t.matchAll(/[A-Za-z0-9+\/]{24,}={0,2}/g)){const d=b64dec(m[0],2000000);
+  let w=d.length>=16;for(let i=1;w&&i<Math.min(d.length,64);i+=2)if(d[i]!==0)w=false; /* UTF-16LE, as in powershell -enc */
+  push('base64',m.index,w?Uint8Array.from(d.filter((_,i)=>!(i&1))):d);if(out.length>=40)break}
+ for(const m of t.matchAll(/(?:[0-9a-fA-F]{2}){24,}/g))push('hex',m.index,hexdec(m[0],2000000));
+ for(const m of t.matchAll(/(?:%[0-9a-fA-F]{2}){8,}/g))push('url-encoding',m.index,hexdec(m[0].replace(/%/g,''),200000));
+ for(const m of t.matchAll(/(?:\b\d{1,3}\s*,\s*){20,}\d{1,3}\b/g)){const a=m[0].split(',').map(Number);if(a.every(x=>x<256))push('char-codes',m.index,Uint8Array.from(a))}
+ return out}
+function worthScanning(d,deeper=2){
+ if(sigScan(d).length||runRules(d).length)return true;
+ if(d[0]===0x4D&&d[1]===0x5A&&d.length>64)return true;
+ if((d[0]===0x7F&&d[1]===0x45&&d[2]===0x4C&&d[3]===0x46)||(d[0]===0x50&&d[1]===0x4B&&d[2]===3&&d[3]===4)||(d[0]===0x1F&&d[1]===0x8B)||(d[0]===0xD0&&d[1]===0xCF&&d[2]===0x11&&d[3]===0xE0))return true;
+ if(!isText(d))return false;
+ return behaviour(textOf(d)).length>0||(deeper>0&&decodedCandidates(d).some(c=>worthScanning(c.d,deeper-1)))}
+
+/* ---- PDF compressed streams ---- */
+async function pdfStreams(u,path,depth,ctx,own){const t=latin(u);let n=0,fail=0;const re=/stream\r?\n/g;let m;
+ while((m=re.exec(t))&&n<200&&!ctx.stop){const a=m.index+m[0].length,b=t.indexOf('endstream',a);if(b<0)break;re.lastIndex=b+9;
+  const dict=t.slice(Math.max(0,m.index-600),m.index).replace(/#([0-9a-fA-F]{2})/g,(_,h)=>String.fromCharCode(parseInt(h,16)));
+  const head=dict.slice(dict.lastIndexOf(' obj')+1);if(!/\/FlateDecode|\/Fl\b/.test(head)||/\/Subtype\s*\/Image/.test(head))continue;n++;
+  let end=b;while(end>a&&(t[end-1]==='\n'||t[end-1]==='\r'))end--;
+  let out;try{const x=await inflate(u.subarray(a,end),'deflate',Math.max(0,Math.min(LIM.entry,LIM.total-ctx.total)));if(x.over){skipped(ctx,path,'جزء مضغوط في الـ PDF أكبر من الحد.','a PDF stream is over the size limit.');continue}out=x.out}catch(e){fail++;continue}
+  ctx.total+=out.length;const x=latin(out);
+  if(/\/JavaScript|\/JS\b|\/Launch/.test(x))own.push({sev:'high',eng:'hid',tg:'pdfjs',ar:'فيه جافاسكريبت أو أمر تشغيل متخبّي جوه جزء مضغوط في الـ PDF.',en:'JavaScript or a Launch action is hidden inside a compressed PDF stream.'});
+  if(depth<LIM.depth&&worthScanning(out))await walk(out,`${path} > pdf-stream-${n}`,depth+1,ctx)}
+ if(fail)skipped(ctx,path,`${fail} جزء مضغوط مقدرناش نفكه.`,`${fail} compressed PDF stream(s) could not be decoded.`);
+ if(/\/Encrypt\b/.test(t))skipped(ctx,path,'الـ PDF مشفّر.','the PDF is encrypted.')}
+
+/* ---- Office (OLE compound file) streams and VBA source ---- */
+function oleStreams(u){const dv=new DataView(u.buffer,u.byteOffset,u.byteLength),ss=1<<dv.getUint16(30,true);if(ss!==512&&ss!==4096)throw Error('bad sector size');
+ const at=i=>(i+1)*ss,max=Math.ceil(u.length/ss),fat=[];
+ const difat=[];for(let i=0;i<109;i++)difat.push(dv.getUint32(76+i*4,true));
+ let x=dv.getUint32(68,true);for(let k=0;k<max&&x<max;k++){for(let i=0;i<ss/4-1;i++)difat.push(dv.getUint32(at(x)+i*4,true));x=dv.getUint32(at(x)+ss-4,true)}
+ for(const sec of difat){if(sec>=max||fat.length>max+ss)continue;for(let i=0;i<ss/4&&at(sec)+i*4+4<=u.length;i++)fat.push(dv.getUint32(at(sec)+i*4,true))}
+ const chain=(start,table,read,size)=>{const parts=[];let c=start,n=0;const seen=new Set();while(c<table.length&&!seen.has(c)&&n<size){seen.add(c);const d=read(c);parts.push(d);n+=d.length;c=table[c]}const o=new Uint8Array(Math.min(n,size));let p=0;for(const d of parts){if(p>=o.length)break;o.set(d.subarray(0,o.length-p),p);p+=d.length}return o};
+ const big=(s,n)=>chain(s,fat,c=>u.subarray(at(c),at(c)+ss),Math.min(n,u.length));
+ const dir=big(dv.getUint32(48,true),u.length),dd=new DataView(dir.buffer),ents=[];
+ for(let p=0;p+128<=dir.length;p+=128){const type=dir[p+66],nl=Math.min(64,dd.getUint16(p+64,true));if(type!==2&&type!==5)continue;ents.push({type,name:new TextDecoder('utf-16le').decode(dir.subarray(p,p+Math.max(0,nl-2))),start:dd.getUint32(p+116,true),size:dd.getUint32(p+120,true)})}
+ const root=ents.find(e=>e.type===5),mini=root?big(root.start,root.size):new Uint8Array(0),mfb=big(dv.getUint32(60,true),u.length),mf=[];
+ for(let i=0;i+4<=mfb.length;i+=4)mf.push(new DataView(mfb.buffer).getUint32(i,true));
+ const cut=dv.getUint32(56,true);
+ return ents.filter(e=>e.type===2&&e.size).slice(0,300).map(e=>({name:e.name,data:e.size<cut?chain(e.start,mf,c=>mini.subarray(c*64,c*64+64),e.size):big(e.start,e.size)}))}
+function vbaDecompress(u,p){const o=[];p++;
+ while(p+2<=u.length&&o.length<1000000){const h=u[p]|(u[p+1]<<8);if(((h>>12)&7)!==3)break;const end=Math.min(u.length,p+(h&0xFFF)+3),cs=o.length;p+=2;
+  if(!(h&0x8000)){while(p<end)o.push(u[p++]);continue}
+  while(p<end){const fl=u[p++];for(let b=0;b<8&&p<end;b++){if(!((fl>>b)&1)){o.push(u[p++]);continue}
+    const tk=u[p]|(u[p+1]<<8);p+=2;const diff=o.length-cs;let bc=4;while((1<<bc)<diff)bc++;const len=(tk&(0xFFFF>>bc))+3,off=(tk>>(16-bc))+1;if(off>o.length)return new Uint8Array(o);
+    for(let i=0;i<len;i++)o.push(o[o.length-off])}}}
+ return new Uint8Array(o)}
+function vbaSources(d){const out=[];for(let i=0;i+4<d.length&&out.length<20;i++){if(d[i]!==1||(d[i+2]&0xF0)!==0xB0)continue;const s=vbaDecompress(d,i);if(latin(s.subarray(0,8))==='Attribut')out.push(latin(s))}return out}
+async function oleScan(u,path,depth,ctx,own){let streams;try{streams=oleStreams(u)}catch(e){skipped(ctx,path,'ملف Office قديم تالف، مقدرناش نقرا محتواه.','the legacy Office container is damaged and could not be read.');return}
+ if(streams.some(s=>/EncryptedPackage/i.test(s.name)))skipped(ctx,path,'المستند محمي بكلمة سر.','the document is password-protected.');
+ const code=[];for(const st of streams){code.push(...vbaSources(st.data));
+  if(depth<LIM.depth&&!ctx.stop&&worthScanning(st.data))await walk(st.data,`${path} > ${st.name.replace(/[\x00-\x1f]/g,'')}`,depth+1,ctx)}
+ if(code.length){const src=code.join('\n');own.push({sev:'med',eng:'str',tg:'macro',ar:`فيه كود ماكرو VBA (${code.length} وحدة).`,en:`Contains VBA macro code (${code.length} module(s)).`});own.push(...behaviour(src));ctx.log.push(path+' | VBA source extracted: '+code.length+' module(s)')}}
+
+/* ---- TAR and ZIP entries missing from the central directory ---- */
+async function tarEntries(u,path,depth,ctx){for(let p=0;p+512<=u.length&&u[p]&&!ctx.stop;){const nm=latin(u.subarray(p,p+100)).replace(/\0.*$/,''),size=parseInt(latin(u.subarray(p+124,p+136)).replace(/[\0 ]/g,'')||'0',8),type=u[p+156];
+  if(!(size>=0)||p+512+size>u.length){skipped(ctx,path,'أرشيف TAR تالف.','the TAR archive is damaged.');return}
+  if(ctx.files>=LIM.files){skipped(ctx,path,`فيه أكتر من ${LIM.files} ملف.`,`more than ${LIM.files} files.`);ctx.stop=true;return}
+  if(badPath(nm))ctx.findings.push({sev:'high',eng:'str',ar:`[${path} > ${nm}] مسار خطير (Path Traversal).`,en:`[${path} > ${nm}] Dangerous path (path traversal).`});
+  if(type===0||type===48)await walk(u.slice(p+512,p+512+size),path+' > '+nm,depth+1,ctx);
+  p+=512+Math.ceil(size/512)*512}}
+async function hiddenEntries(u,zl,path,depth,ctx){const dv=new DataView(u.buffer,u.byteOffset,u.byteLength),ranges=zl.entries.filter(e=>e.data).map(e=>[e.lh,e.data.byteOffset-u.byteOffset+e.csize]);
+ let found=0;for(const i of idxAll(u,[0x50,0x4B,3,4],2000)){if(found>=20||ctx.stop)break;if(i+30>u.length||ranges.some(r=>i>=r[0]&&i<r[1]))continue;
+  const method=dv.getUint16(i+8,true),csize=dv.getUint32(i+18,true),nl=dv.getUint16(i+26,true),a=i+30+nl+dv.getUint16(i+28,true);if(!csize||a+csize>u.length||(method!==0&&method!==8))continue;
+  const nm=new TextDecoder().decode(u.subarray(i+30,i+30+nl));let out;try{if(method===0)out=u.slice(a,a+csize);else{const x=await inflate(u.subarray(a,a+csize),'deflate-raw',Math.max(0,Math.min(LIM.entry,LIM.total-ctx.total)));if(x.over)continue;out=x.out}}catch(e){continue}
+  found++;ctx.total+=out.length;ranges.push([i,a+csize]);ctx.findings.push({sev:'med',eng:'hid',ar:`[${path} > ${nm}] ملف مستخبي جوه الأرشيف ومش ظاهر في قايمة محتوياته.`,en:`[${path} > ${nm}] Entry hidden from the archive's file list.`});
+  if(depth<LIM.depth)await walk(out,`${path} > hidden:${nm}`,depth+1,ctx)}}
+
+async function deepLayers(u,r,path,depth,ctx,own,zl){
+ const name=path.split(/[\/\\>]/).pop().trim();
+ if(!/^(base64|hex|url-encoding|char-codes)@|^pdf-stream-/.test(name))own.push(...nameChecks(name));
+ const type=r.type,scripty=!type||['text','svg','exe','elf','lnk'].includes(type);
+ if(scripty){const t=type==='text'||type==='svg'?textOf(u):latin(u.subarray(0,3000000))+'\n'+wideStrings(u);own.push(...behaviour(t))}
+ if(type==='ole')await oleScan(u,path,depth,ctx,own);
+ if(type==='pdf')await pdfStreams(u,path,depth,ctx,own);
+ if(zl)await hiddenEntries(u,zl,path,depth,ctx);
+ if(u.length>262&&latin(u.subarray(257,262))==='ustar'){if(depth<LIM.depth)await tarEntries(u,path,depth,ctx);else skipped(ctx,path,`عمق التداخل أكبر من ${LIM.depth}.`,`nesting is deeper than ${LIM.depth} levels.`)}
+ if(!zl&&(scripty||type==='pdf')){let n=0;for(const c of decodedCandidates(u)){if(ctx.stop||n>=10)break;if(!worthScanning(c.d))continue;n++;
+   own.push({sev:'med',eng:'hid',tg:'obf',ar:`محتوى متخبّي بـ ${c.kind} عند الإزاحة ${c.at}، اتفك واتفحص.`,en:`Content hidden with ${c.kind} at offset ${c.at} was decoded and scanned.`});
+   if(depth<LIM.depth)await walk(c.d,`${path} > ${c.kind}@${c.at}`,depth+1,ctx);else skipped(ctx,path,'طبقات تشفير كتير فوق بعض.','too many nested encoding layers.')}}}
+
+async function walk(u,path,depth,ctx){
+ ctx.files++;const name=path.split(/[\/\\>]/).pop().trim();const own=[];
+ let r={type:null,size:u.length,end:null,findings:[],trailing:null,hash:sha256(u)};
+ try{r=scanBytes(u,name)}catch(e){own.push({sev:'med',eng:'str',incomplete:true,ar:'المحلل الهيكلي فشل (الملف غالبًا تالف أو متعمّد يتلف الفحص).',en:'The structural parser failed (the file is malformed or built to break scanners).'});console.warn('[scan]',path,e)}
+ r.findings.forEach(f=>{f.eng=f.eng||engOf(f);own.push(f)});
+ ctx.ran.sig++;
+ if(r.type&&r.type!=='text')ctx.ran.str++;
+ if(r.type==='png'||r.type==='jpeg')ctx.ran.meta++;
+ if(r.type&&!['pdf','zip','docx','xlsx','pptx','exe','elf','text','ole','lnk','media'].includes(r.type)){ctx.ran.hid++;
+  try{const bm=await createImageBitmap(new Blob([u]),{colorSpaceConversion:'none'});if(!depth)r.dim=bm.width+'×'+bm.height;if(bm.width*bm.height<=16e6){const c=document.createElement('canvas');c.width=bm.width;c.height=bm.height;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(bm,0,0);scanPixels(x.getImageData(0,0,c.width,c.height).data,c.width,c.height).forEach(f=>{f.eng=engOf(f);own.push(f)})}}
+  catch(e){if(r.type!=='svg')own.push({sev:'low',eng:'str',ar:'المتصفح ما قدرش يفك الصورة (ممكن تكون تالفة).',en:'The browser could not decode the image (it may be corrupted).'})}}
+ const k=KNOWN[r.hash];if(k&&!ctx.known)ctx.known=k;
+
+ /* recurse into containers */
+ const zl=zipList(u),isZip=['zip','docx','xlsx','pptx'].includes(r.type);
+ if(zl){
+  if(depth>=LIM.depth)skipped(ctx,path,`عمق التداخل أكبر من ${LIM.depth}.`,`nesting is deeper than ${LIM.depth} levels.`);
+  else{
+   if(zl.zip64)skipped(ctx,path,'صيغة ZIP64 مش مدعومة.','ZIP64 archives are not supported.');
+   if(zl.partial)skipped(ctx,path,'قايمة الملفات ناقصة أو تالفة.','the archive directory is incomplete or damaged.');
+   for(const e of zl.entries){if(ctx.stop)break;const sub=path+' > '+e.name;
+    if(badPath(e.name))ctx.findings.push({sev:'high',eng:'str',ar:`[${sub}] مسار خطير (Path Traversal). الملف بيتفحص في الذاكرة بس ومبيتكتبش على الجهاز.`,en:`[${sub}] Dangerous path (path traversal). It is scanned in memory only and never written to disk.`});
+    if(/[\/\\]$/.test(e.name))continue;
+    if(ctx.files>=LIM.files){skipped(ctx,path,`فيه أكتر من ${LIM.files} ملف.`,`more than ${LIM.files} files; the rest were skipped.`);ctx.stop=true;break}
+    if(e.flags&1){skipped(ctx,sub,'محمي بكلمة سر.','password-protected.');continue}
+    if(e.method!==0&&e.method!==8){skipped(ctx,sub,`طريقة ضغط غير مدعومة (${e.method}).`,`unsupported compression method ${e.method}.`);continue}
+    if(!e.data){skipped(ctx,sub,'بياناته تالفة أو مقطوعة.','its data is damaged or truncated.');continue}
+    const max=Math.min(LIM.entry,LIM.total-ctx.total);
+    if(e.usize>max){skipped(ctx,sub,'حجمه بعد الفك أكبر من الحد المسموح (احتمال ZIP Bomb).','its unpacked size is over the limit (possible ZIP bomb).');continue}
+    let out;try{if(e.method===0)out=e.data.length>max?null:e.data.slice();else{const x=await inflate(e.data,'deflate-raw',max);out=x.over?null:x.out}}
+    catch(err){skipped(ctx,sub,'فشل فك الضغط.','decompression failed.');continue}
+    if(!out){skipped(ctx,sub,'تجاوز حد الحجم أثناء الفك (احتمال ZIP Bomb).','it passed the size limit while unpacking (possible ZIP bomb).');continue}
+    ctx.total+=out.length;
+    if(out.length>1048576&&out.length/Math.max(1,e.csize)>LIM.ratio){ctx.findings.push({sev:'high',eng:'str',tg:'bomb',ar:`[${sub}] نسبة ضغط غير طبيعية (${Math.round(out.length/e.csize)}:1)، احتمال ZIP Bomb.`,en:`[${sub}] Abnormal compression ratio (${Math.round(out.length/e.csize)}:1), possible ZIP bomb.`});ctx.log.push(sub+' | BLOCKED | compression ratio');continue}
+    if(crc32(out,0,out.length)!==e.crc)ctx.findings.push({sev:'med',eng:'str',ar:`[${sub}] قيمة CRC غلط: الملف تالف أو متعدّل.`,en:`[${sub}] CRC mismatch: the entry is corrupted or tampered with.`});
+    await walk(out,sub,depth+1,ctx)}}}
+ else if(u[0]===0x1F&&u[1]===0x8B){
+  if(depth>=LIM.depth)skipped(ctx,path,`عمق التداخل أكبر من ${LIM.depth}.`,`nesting is deeper than ${LIM.depth} levels.`);
+  else try{const x=await inflate(u,'gzip',Math.max(0,Math.min(LIM.entry,LIM.total-ctx.total)));
+   if(x.over)skipped(ctx,path,'تجاوز حد الحجم أثناء الفك.','it passed the size limit while unpacking.');else{ctx.total+=x.out.length;r.type=r.type||'gzip';
+    for(let i=own.length-1;i>=0;i--)if(/does not start like/.test(own[i].en))own.splice(i,1);
+    await walk(x.out,path+' > '+(name.replace(/\.(gz|tgz)$/i,'')||'data'),depth+1,ctx)}}
+  catch(e){skipped(ctx,path,'فشل فك الضغط.','decompression failed.')}}
+ else if(isZip||(u[0]===0x50&&u[1]===0x4B&&u[2]===3&&u[3]===4))skipped(ctx,path,'الأرشيف تالف أو ناقص ومقدرناش نفتحه.','the archive is damaged or truncated and could not be opened.');
+ else if((u[0]===0x52&&u[1]===0x61&&u[2]===0x72&&u[3]===0x21)||(u[0]===0x37&&u[1]===0x7A&&u[2]===0xBC&&u[3]===0xAF))skipped(ctx,path,'أرشيف RAR / 7z مش مدعوم.','RAR / 7z archives are not supported.');
+
+ /* a stored (uncompressed) archive shows its entry's bytes too: do not count the same signature twice */
+ own.push(...sigScan(u).filter(f=>!(zl&&f.sev==='med'&&ctx.findings.some(g=>g.eng==='sig'&&g.tg==='test'))));
+
+ try{await deepLayers(u,r,path,depth,ctx,own,zl)}catch(e){console.warn('[scan]',path,e);skipped(ctx,path,'الفحص العميق فشل.','the deep inspection failed.')}
+
+ /* rules run after the children so a container does not repeat what a child already matched */
+ ctx.ran.yara++;const hits=runRules(u).filter(x=>!ctx.rules.some(y=>y.n===x.n));
+ for(const x of hits){ctx.rules.push({...x,file:path});const f=ruleFinding(x,r.type);if(f)own.push(f)}
+ if(depth)own.forEach(f=>{f.ar=`[${path}] ${f.ar}`;f.en=`[${path}] ${f.en}`});
+ ctx.findings.push(...own);
+ const per={signature:0,structure:0,metadata:0,hidden:0,rules:0},map={sig:'signature',str:'structure',meta:'metadata',hid:'hidden',yara:'rules'};own.forEach(f=>per[map[f.eng]]++);
+ const line=`${path} | type=${r.type||'unknown'} | ${u.length} B | sha256=${r.hash} | hash-list=${k?'MATCH':'none'} | `+Object.entries(per).map(([a,b])=>a+'='+b).join(' ')+(hits.length?' | rules: '+hits.map(x=>x.n).join(','):'');
+ ctx.log.push(line);console.log('[scan]',line);
+ return r}
+
+async function analyse(u,name){const ctx=newCtx();const r=await walk(u,name,0,ctx);r.name=name;r.findings=ctx.findings;r.rules=ctx.rules;r.log=ctx.log;r.ran=ctx.ran;r.known=ctx.known;r.scanned=ctx.files;r.verdict=verdict(r.findings);r.prof=entProfile(u);return r}
+
 const VT={high:['مؤشرات خطيرة: الملف غالبًا مش مجرد صورة','High-risk indicators: this is probably more than just an image','لقينا حاجات مدفونة أو أوامر مريبة جوه الملف. متفتحوش ولا تشغّلوا أي حاجة بتطلع منه، وافحصوه بمضاد فيروسات أو VirusTotal.','Embedded content or suspicious commands were found. Do not run anything extracted from it; check it with an antivirus or VirusTotal.'],
  med:['مؤشرات مشبوهة: يستاهل فحص أعمق','Suspicious indicators: worth a deeper look','فيه حاجات مش طبيعية في الملف (بيانات زيادة أو رسالة مخفية أو نوع مش مطابق). مش لازم يكون مالوير، بس مش سليم تمامًا.','Something is off (extra data, a hidden message or a mismatched type). It is not necessarily malware, but it is not clean either.'],
  low:['ملاحظات بسيطة، مفيش مؤشر واضح على مالوير','Minor notes, no clear malware indicator','لقينا تفاصيل بسيطة غير معتادة بس مفيش حاجة تدل على محتوى ضار.','Only minor unusual details were found, nothing pointing to harmful content.'],
@@ -504,14 +725,14 @@ const VT={high:['مؤشرات خطيرة: الملف غالبًا مش مجرد 
 let TAB='scan';const CF={h:['عالية','High'],m:['متوسطة','Medium'],l:['منخفضة','Low']};
 const SM=[['clean','صورة سليمة','Clean image'],['exe','صورة + ملف تنفيذي مدفون','Image + embedded executable'],['lsb','رسالة مخفية في البكسلات','Message hidden in pixels'],['xor','ملف مشفّر XOR بعد الصورة','XOR-obfuscated file'],['svg','SVG فيه سكريبت','SVG with script'],['js','JPEG + سكريبت بعد النهاية','JPEG + trailing script'],['php','صورة + كود PHP (تجريبي)','Image + PHP snippet (demo)'],['eicar','ملف اختبار EICAR','EICAR test file']];
 function tab(n){TAB=n;render()}
-function how(){const C=[['بيانات بعد نهاية الصورة وأجزاء بيانات وصفية مريبة','Data after the image end and suspicious metadata'],['ملفات مدفونة: EXE/DLL وELF وMach-O وأرشيفات وPDF وOffice (مع تحقق من الهيكل)','Embedded files: EXE/DLL, ELF, Mach-O, archives, PDF, Office (structure-validated)'],['محتوى الأرشيف المدفون وكلمات السر والملفات الخطيرة جواه','Buried archive contents, passwords and risky file names'],['نصوص وأوامر مريبة: PowerShell وcmd وويب شيل PHP وماكرو وجافاسكريبت PDF','Suspicious text: PowerShell, cmd, PHP web shells, macros, PDF JavaScript'],['حمولات مموّهة: Base64 وHex وXOR بمفتاح واحد أو متكرر','Obfuscated payloads: Base64, hex, single or repeating-key XOR'],['استدعاءات API مريبة جوه الملفات التنفيذية (حقن، تحميل، فدية، keylogger) وUPX','Suspicious API use inside executables (injection, download, ransomware, keylogger) and UPX packing'],['رسائل وملفات مخفية في بكسلات الصورة (LSB بعدة أنماط) وتحليل RS','Messages and files hidden in pixels (multi-mode LSB) plus RS analysis'],['SVG بسكريبت، وCRC تالف، وامتداد متنكر، وأبعاد ضخمة','Scripted SVG, bad CRC, disguised extension, huge dimensions']];
+function how(){const C=[['بيانات بعد نهاية الصورة وأجزاء بيانات وصفية مريبة','Data after the image end and suspicious metadata'],['ملفات مدفونة: EXE/DLL وELF وMach-O وأرشيفات وPDF وOffice (مع تحقق من الهيكل)','Embedded files: EXE/DLL, ELF, Mach-O, archives, PDF, Office (structure-validated)'],['محتوى الأرشيف المدفون وكلمات السر والملفات الخطيرة جواه','Buried archive contents, passwords and risky file names'],['نصوص وأوامر مريبة: PowerShell وcmd وويب شيل PHP وماكرو وجافاسكريبت PDF','Suspicious text: PowerShell, cmd, PHP web shells, macros, PDF JavaScript'],['حمولات مموّهة: Base64 وHex وXOR بمفتاح واحد أو متكرر','Obfuscated payloads: Base64, hex, single or repeating-key XOR'],['استدعاءات API مريبة جوه الملفات التنفيذية (حقن، تحميل، فدية، keylogger) وUPX','Suspicious API use inside executables (injection, download, ransomware, keylogger) and UPX packing'],['رسائل وملفات مخفية في بكسلات الصورة (LSB بعدة أنماط) وتحليل RS','Messages and files hidden in pixels (multi-mode LSB) plus RS analysis'],['SVG بسكريبت، وCRC تالف، وامتداد متنكر، وأبعاد ضخمة','Scripted SVG, bad CRC, disguised extension, huge dimensions'],['فك الأرشيفات والطبقات المتخبية: ZIP وTAR وGZIP وأجزاء PDF المضغوطة وماكرو Office','Unpacks archives and hidden layers: ZIP, TAR, GZIP, compressed PDF streams and Office macros']];
  return `<div class="explain"><p>${t('الأداة بتقرأ بايتات الملف نفسها ومش بتشغّل أي حاجة، وبتدوّر على علامات إن الصورة بتخبّي حاجة.','The scanner reads the raw bytes and never runs anything. It looks for signs that an image is hiding something.')}</p><h3>${t('اللي بنفحصه','What it checks')}</h3><ol>${C.map(c=>`<li>${t(c[0],c[1])}</li>`).join('')}</ol><h3>${t('نوع التهديد','Threat type')}</h3><p>${t('بنجمّع المؤشرات ونرتّبها لأنواع محتملة (Dropper وويب شيل وXSS وغيرها) مع درجة ثقة. ده تقدير ثابت من شكل الملف، مش تعريف لعائلة مالوير بعينها.','Indicators are grouped into likely types (dropper, web shell, XSS and more) with a confidence level. It is a static estimate from the file layout, not the name of a specific malware family.')}</p><h3>${t('حدود الأداة','Limits')}</h3><p>${t('مفيش أداة بتكشف كل المالوير. اللي ممكن يفوتنا: الحمولات المشفّرة بكلمة سر، والتخفّي في البيانات المضغوطة، والإخفاء بأساليب نادرة. النتيجة النظيفة مش ضمان، ولو الملف مهم افحصه كمان بمضاد فيروسات أو VirusTotal.','No tool catches all malware. We can miss password-encrypted payloads, data hidden inside compressed streams and rare hiding schemes. A clean result is not a guarantee; for anything important also check with an antivirus or VirusTotal.')}</p></div>`}
 function render(){document.documentElement.lang=L;document.documentElement.dir=L==='ar'?'rtl':'ltr';$('#lg').textContent=L==='ar'?'EN':'AR';
  const S=(k,a,e)=>`<button class="tab${TAB===k?' on':''}" onclick="tab('${k}')">${t(a,e)}</button>`;
  $('#app').innerHTML=`<h1 class="title">Malware Scanner</h1><p class="sub">${t('هل الصورة دي صورة بس فعلًا؟','Is that image really just an image?')}</p>
 <section class="card" id="card"><div class="tabs">${S('scan','افحص','Scan')}${S('how','إزاي بيشتغل','How it works')}</div>
-<div class="pane"${TAB==='scan'?'':' hidden'}><p class="q">${t('١ · اختار ملف (صورة أو PDF أو ZIP أو Office أو EXE)','1 · Pick a file (image, PDF, ZIP, Office or EXE)')}</p>
-<div class="row"><span class="btn fpick">${t('اختار ملف','Choose file')}<input id="f" type="file" accept="image/*,.png,.jpg,.jpeg,.gif,.bmp,.webp,.svg,.pdf,.zip,.docx,.xlsx,.pptx,.exe,.dll,application/pdf,application/zip"></span></div>
+<div class="pane"${TAB==='scan'?'':' hidden'}><p class="q">${t('١ · اختار ملف (صورة أو PDF أو ZIP أو Office أو EXE أو نص)','1 · Pick a file (image, PDF, ZIP, Office, EXE or text)')}</p>
+<div class="row"><span class="btn fpick">${t('اختار ملف','Choose file')}<input id="f" type="file"></span></div>
 <p class="hint">${t('الفحص بيتم كله في متصفحك ومفيش حاجة بتتبعت لأي سيرفر. تقدر كمان تسحب الملف وتسيبه هنا.','Everything runs in your browser and nothing is uploaded. You can also drop a file on this card.')}</p>
 <p class="q" style="margin-top:18px">${t('أو جرّب عيّنة آمنة','Or try a safe sample')}</p>
 <div class="row">${SM.map(x=>`<button class="btn" onclick="sample('${x[0]}')">${t(x[1],x[2])}</button>`).join('')}</div>
@@ -530,18 +751,19 @@ ${gauge(r)}${engines(r)}${rulesUI(r)}${entUI(r)}${th.length?`<h3>${t('نوع ا�
 ${r.trailing?`<h3>${t('أول 128 بايت بعد نهاية الصورة','First 128 bytes after the image end')}</h3><pre dir="ltr">${esc(r.trailing.hex)}</pre>`:''}
 <div class="row"><a class="btn" target="_blank" rel="noopener" href="https://www.virustotal.com/gui/file/${r.hash}">${t('ابحث عن الـ hash في VirusTotal','Look up this hash on VirusTotal')}</a></div><p class="hint">${t('بيتبعت الـ hash بس، مش الملف.','Only the hash is used, never the file.')}</p>`}
 const ENG=[['sig','File Signature','فحص التوقيع'],['hash','Hash Analysis','تحليل الـ Hash'],['meta','Metadata Analysis','تحليل البيانات الوصفية'],['str','Structural Analysis','التحليل الهيكلي'],['hid','Hidden Data','البيانات المخفية'],['ti','Threat Classification','تصنيف التهديد']];
-const engOf=f=>/does not match|does not start like|real file type/i.test(f.en)?'sig':/metadata|text chunk|Content Credentials|comment segment/i.test(f.en)?'meta':/pixels|LSB|XOR|Base64|hex data|hidden message|obfuscat|encoded/i.test(f.en)?'hid':'str';
-const engName=f=>{const e=ENG.find(x=>x[0]===engOf(f));return t(e[2],e[1])};
+const engOf=f=>f.eng?f.eng:/does not match|does not start like|real file type/i.test(f.en)?'sig':/metadata|text chunk|Content Credentials|comment segment/i.test(f.en)?'meta':/pixels|LSB|XOR|Base64|hex data|hidden message|obfuscat|encoded/i.test(f.en)?'hid':'str';
+const engName=f=>{if(engOf(f)==='yara')return t('قواعد YARA-style','YARA-style rules');const e=ENG.find(x=>x[0]===engOf(f));return t(e[2],e[1])};
 function riskScore(F,v){const w={high:65,med:30,low:8};let s=0;for(const f of F)s+=w[f.sev]||0;s=Math.min(100,s);return v==='clean'?0:v==='low'?Math.min(s,24):v==='med'?Math.max(25,Math.min(s,59)):Math.max(60,s)}
-function gauge(r){const F=r.findings,v=r.verdict,s=riskScore(F,v),LV={clean:['سليم','Clean','#7ee2a3'],low:['خطر منخفض','Low risk','#9ec5ff'],med:['مشبوه','Suspicious','#e3a054'],high:['خطر عالٍ','High risk','#ff6b5e']}[v],c=k=>F.filter(f=>f.sev===k).length,cf=v==='high'||c('med')>=2?'h':v==='med'?'m':'l';
+function gauge(r){const F=r.findings,v=r.verdict,s=riskScore(F,v),LV={clean:['مفيش تهديد مكتشف','No threat detected','#7ee2a3'],low:['خطر منخفض','Low risk','#9ec5ff'],med:['مشبوه','Suspicious','#e3a054'],high:['خطر عالٍ','High risk','#ff6b5e']}[v],c=k=>F.filter(f=>f.sev===k).length,cf=v==='high'||c('med')>=2?'h':v==='med'?'m':'l';
  return `<section class="score" style="--c:${LV[2]};--w:${s}%"><div class="top"><span>${t('درجة الخطورة','Risk score')}</span><b class="n" dir="ltr">${s}<small>/100</small></b></div><div class="bar"><i></i></div><span class="lv">${t(LV[0],LV[1])}</span>
 <p class="sum">${t(`المؤشرات: ${c('high')} خطير · ${c('med')} مشبوه · ${c('low')} ملاحظة · ${c('info')} معلومة. الثقة في النتيجة: ${CF[cf][0]}.`,`Indicators: ${c('high')} high · ${c('med')} suspicious · ${c('low')} notes · ${c('info')} info. Result confidence: ${CF[cf][1]}.`)}</p>
 <p class="hint">${t('الدرجة تقدير مبني على الفحوصات تحت، مش حكم مضاد فيروسات.','The score is an estimate built from the checks below, not an antivirus verdict.')} ${t('طريقة الحساب: كل مؤشر خطير = 65 ومشبوه = 30 وملاحظة = 8، والمجموع بسقف 100 ويفضل جوه نطاق الحكم النهائي.','Formula: each high indicator = 65, suspicious = 30, note = 8; the total is capped at 100 and kept inside the final verdict band.')}</p><button class="btn" onclick="dlReport()">${t('تحميل التقرير','Download report')}</button></section>`}
 function engines(r){const F=r.findings,rk={info:1,low:2,med:3,high:4};
- const rows=ENG.map(e=>{let st='ok',tx=t('سليم','Clean');
-  if(e[0]==='hash'){const k=knownOf(r);if(k){st=k[2];tx=t('مطابق: '+k[0],'Match: '+k[1])}else{st='nt';tx=t('مفيش تطابق في القائمة المحلية · ابحث في VirusTotal','No match in local list · look it up on VirusTotal')}}
+ const rows=ENG.map(e=>{let st='nt',tx='';
+  if(e[0]==='hash'){const k=r.known;if(k){st=k[2];tx=t('مطابق: '+k[0],'Match: '+k[1])}else{tx=t(`مفيش تطابق في القائمة المحلية (${r.scanned} ملف) · ابحث في VirusTotal`,`No match in local list (${r.scanned} file(s)) · look it up on VirusTotal`)}}
   else if(e[0]==='ti'){const th=classify(F);if(th.length){st=th[0].c==='h'?'bd':'wr';tx=t(THR[th[0].k][0],THR[th[0].k][1])}else{st='nt';tx=t('مفيش نمط تهديد معروف','No known threat pattern')}}
-  else{const fl=F.filter(f=>engOf(f)===e[0]);if(fl.length){const m=fl.reduce((a,f)=>Math.max(a,rk[f.sev]||0),0);st=m>=4?'bd':m>=2?'wr':'nt';tx=fl.length+' '+(m>=2?t('نتيجة','finding(s)'):t('معلومة','note(s)'))}}
+  else{const fl=F.filter(f=>engOf(f)===e[0]),n=r.ran[e[0]];if(fl.length){const m=fl.reduce((a,f)=>Math.max(a,rk[f.sev]||0),0);st=m>=4?'bd':m>=2?'wr':'nt';tx=fl.length+' '+(m>=2?t('نتيجة','finding(s)'):t('معلومة','note(s)'))}
+   else if(n){st='ok';tx=t(`مفيش اكتشاف (${n} ملف)`,`Nothing detected (${n} file(s))`)}else tx=t('لم يتم تشغيله: مش بينطبق على النوع ده','Not run: does not apply to this file type')}
   return `<div class="${st}"><span>${t(e[2],e[1])}</span><em>${esc(tx)}</em></div>`}).join('');
  return `<h3>${t('محركات الفحص','Analysis engines')}</h3><div class="eng">${rows}</div>`}
 /* ===== YARA-style local rules + entropy profile (display only; never changes the verdict) ===== */
@@ -564,7 +786,7 @@ const RULES=[
 function runRules(u){const raw=latin(u.subarray(0,Math.min(u.length,6e6))),lo=raw.toLowerCase(),out=[];
  for(const R of RULES){const hit=R[4].filter(x=>R[6]?raw.includes(x):lo.includes(x.toLowerCase()));if(hit.length>=R[5])out.push({n:R[0],m:R[1],ar:R[2],en:R[3],hit:hit.slice(0,3)})}return out}
 function entProfile(u,B=48){const bins=[],n=Math.max(1,Math.ceil(u.length/B));for(let i=0;i<u.length;i+=n)bins.push(entropy(u,i,Math.min(u.length,i+n)));return{all:entropy(u,0,u.length),bins}}
-function rulesUI(r){const R=r.rules||[];return `<h3>${t('قواعد مطابقة (على طريقة YARA)','Rule matches (YARA-style)')} (${R.length})</h3>`+(R.length?R.map(x=>`<div class="rule"><b dir="ltr">${x.n}</b><a dir="ltr" target="_blank" rel="noopener" href="https://attack.mitre.org/techniques/${x.m.replace('.','/')}/">MITRE ${x.m}</a><p>${t(x.ar,x.en)}</p><code dir="ltr">${x.hit.map(esc).join(' · ')}</code></div>`).join(''):`<p class="hint">${t('✓ مفيش قاعدة اتطابقت.','✓ No rule matched.')}</p>`)+`<p class="hint">${t('القواعد دي بتتشغّل محليًا في متصفحك على الـ bytes. عرض إضافي للنتايج ومش بيغيّر الدرجة.','Rules run locally in your browser on the raw bytes. An extra view of the evidence; it does not change the score.')}</p>`}
+function rulesUI(r){const R=r.rules||[];return `<h3>${t('قواعد مطابقة (على طريقة YARA)','Rule matches (YARA-style)')} (${R.length})</h3>`+(R.length?R.map(x=>`<div class="rule"><b dir="ltr">${x.n}</b><a dir="ltr" target="_blank" rel="noopener" href="https://attack.mitre.org/techniques/${x.m.replace('.','/')}/">MITRE ${x.m}</a><p>${t(x.ar,x.en)}</p><code dir="ltr">${x.hit.map(esc).join(' · ')}${x.file&&x.file!==r.name?' · '+esc(x.file):''}</code></div>`).join(''):`<p class="hint">${t('✓ مفيش قاعدة اتطابقت.','✓ No rule matched.')}</p>`)+`<p class="hint">${t('القواعد دي بتتشغّل محليًا في متصفحك على الـ bytes. بتتطبّق على كل ملف (وكل ملف جوه الأرشيف) ونتايجها داخلة في الدرجة.','Rules run locally in your browser on the raw bytes. They run on every file, including archive entries, and their matches count in the score.')}</p>`}
 function entUI(r){const P=r.prof;if(!P)return'';const W=480,H=96,bw=W/P.bins.length;
  const bars=P.bins.map((e,i)=>{const h=Math.max(2,e/8*(H-14));return `<rect x="${(i*bw+1).toFixed(1)}" y="${(H-h).toFixed(1)}" width="${(bw-2).toFixed(1)}" height="${h.toFixed(1)}" rx="2" fill="${e>7.2?'#ff6b5e':e>6?'#e3a054':'#7ee2a3'}"/>`}).join('');
  const ty=(H-7.2/8*(H-14)).toFixed(1);
@@ -573,12 +795,14 @@ function entUI(r){const P=r.prof;if(!P)return'';const W=480,H=96,bw=W/P.bins.len
 const KNOWN={'275a021bbfb6489e54d471899f7db9d1663fc695ec2fe2a2c4538aabf651fd0f':['ملف اختبار EICAR (القياسي، 68 بايت)','EICAR standard antivirus test file (68 bytes)','bd'],'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855':['ملف فاضي (0 بايت)','Empty file (0 bytes)','nt']};
 const knownOf=r=>KNOWN[String(r.hash).toLowerCase()];
 function dlReport(){const r=last,F=r.findings,s=riskScore(F,r.verdict),th=classify(F),O='high med low info',c=k=>F.filter(f=>f.sev===k).length,fl=F.slice().sort((x,y)=>O.indexOf(x.sev)-O.indexOf(y.sev));
- const E=ENG.filter(e=>e[0]!=='hash'&&e[0]!=='ti').map(e=>{const n=F.filter(f=>engOf(f)===e[0]).length;return '  - '+e[1]+': '+(n?n+' finding(s)':'clean')});
- const L=['CG Malware Scanner - Analysis Report','Generated: '+new Date().toISOString(),'','== File ==','Name: '+r.name,'Real type: '+(r.type?r.type.toUpperCase():'unknown'),'Size: '+r.size+' bytes',...(r.dim?['Dimensions: '+r.dim]:[]),'SHA-256: '+r.hash,'','== Verdict ==','Risk score: '+s+'/100 ('+r.verdict+')','Indicators: '+F.length+' ('+c('high')+' high, '+c('med')+' suspicious, '+c('low')+' notes, '+c('info')+' info)','','== Engines =='].concat(E,['  - Hash Analysis: SHA-256 computed; '+(knownOf(r)?'local match: '+knownOf(r)[1]:'no match in local known-hash list'),'  - Threat Classification: '+(th.length?th.map(x=>THR[x.k][1]+' (confidence: '+CF[x.c][1]+')').join(', '):'no known threat pattern'),'','== Indicators (most severe first) ==']).concat(fl.length?fl.map((f,i)=>(i+1)+'. ['+f.sev.toUpperCase()+' | source: '+engOf(f)+'] '+f.en):['None found.']).concat(['','== Rule matches (YARA-style, local) ==',...(r.rules&&r.rules.length?r.rules.map(x=>'  - '+x.n+' [MITRE '+x.m+'] matched: '+x.hit.join(', ')):['  none']),'','Entropy (whole file): '+(r.prof?r.prof.all.toFixed(2):'n/a')+' bits/byte','','== Reputation lookup ==','https://www.virustotal.com/gui/file/'+r.hash,'(Only the hash is used. A hash that is not found does not mean the file is safe.)','','Note: static heuristic estimate, not an antivirus verdict.']);
+ const E=ENG.filter(e=>e[0]!=='hash'&&e[0]!=='ti').concat([['yara','YARA-style rules']]).map(e=>{const n=F.filter(f=>engOf(f)===e[0]).length,m=r.ran[e[0]];return '  - '+e[1]+': '+(n?n+' finding(s)':m?'nothing detected ('+m+' file(s))':'not run')});
+ const L=['CG Malware Scanner - Analysis Report','Generated: '+new Date().toISOString(),'','== File ==','Name: '+r.name,'Real type: '+(r.type?r.type.toUpperCase():'unknown'),'Size: '+r.size+' bytes',...(r.dim?['Dimensions: '+r.dim]:[]),'SHA-256: '+r.hash,'','== Verdict ==','Risk score: '+s+'/100 ('+r.verdict+')','Indicators: '+F.length+' ('+c('high')+' high, '+c('med')+' suspicious, '+c('low')+' notes, '+c('info')+' info)','','== Engines =='].concat(E,['  - Hash Analysis: SHA-256 computed; '+(r.known?'local match: '+r.known[1]:'no match in local known-hash list'),'  - Threat Classification: '+(th.length?th.map(x=>THR[x.k][1]+' (confidence: '+CF[x.c][1]+')').join(', '):'no known threat pattern'),'','== Indicators (most severe first) ==']).concat(fl.length?fl.map((f,i)=>(i+1)+'. ['+f.sev.toUpperCase()+' | source: '+engOf(f)+'] '+f.en):['None found.']).concat(['','== Scanned files ('+r.scanned+') ==',...r.log.map(x=>'  '+x),'','== Rule matches (YARA-style, local) ==',...(r.rules&&r.rules.length?r.rules.map(x=>'  - '+x.n+' [MITRE '+x.m+'] matched: '+x.hit.join(', ')):['  none']),'','Entropy (whole file): '+(r.prof?r.prof.all.toFixed(2):'n/a')+' bits/byte','','== Reputation lookup ==','https://www.virustotal.com/gui/file/'+r.hash,'(Only the hash is used. A hash that is not found does not mean the file is safe.)','','Note: static heuristic estimate, not an antivirus verdict.']);
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([L.join('\n')],{type:'text/plain'}));a.download='scan-report-'+r.hash.slice(0,8)+'.txt';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1500)}
-async function handle(file){const u=new Uint8Array(await file.arrayBuffer());const r=scanBytes(u,file.name);r.name=file.name;let F=r.findings;
- if(r.type&&!['pdf','zip','docx','xlsx','pptx','exe','elf'].includes(r.type)){try{const bm=await createImageBitmap(file,{colorSpaceConversion:'none'});r.dim=bm.width+'×'+bm.height;if(bm.width*bm.height<=16e6){const c=document.createElement('canvas');c.width=bm.width;c.height=bm.height;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(bm,0,0);const id=x.getImageData(0,0,c.width,c.height);F=F.concat(scanPixels(id.data,c.width,c.height))}}catch(e){if(r.type!=='svg')F.push({sev:'low',ar:'المتصفح ما قدرش يفك الصورة (ممكن تكون تالفة).',en:'The browser could not decode the image (it may be corrupted).'})}}
- r.findings=F;r.verdict=verdict(F);r.rules=runRules(u);r.prof=entProfile(u);last=r;$('#out').innerHTML=result();$('#out').scrollIntoView({behavior:'smooth',block:'start'})}
+async function handle(file){let r;
+ try{if(file.size>LIM.input){r={name:file.name,type:null,size:file.size,hash:'',findings:[{sev:'med',eng:'str',incomplete:true,ar:'الملف أكبر من 100 ميجا ولم يتم فحصه.',en:'The file is larger than 100 MB and was NOT inspected.'}],rules:[],log:[],ran:{},known:null,scanned:0,verdict:'med'}}
+  else r=await analyse(new Uint8Array(await file.arrayBuffer()),file.name)}
+ catch(e){console.error('[scan] failed',e);$('#out').innerHTML=`<p class="hint">${t('الفحص فشل ولم يكتمل. متعتبرش الملف سليم.','The scan failed and did not finish. Do not treat this file as safe.')}</p>`;return}
+ last=r;$('#out').innerHTML=result();$('#out').scrollIntoView({behavior:'smooth',block:'start'})}
 /* ---- harmless demo samples ---- */
 function baseCanvas(){const c=document.createElement('canvas');c.width=c.height=160;const x=c.getContext('2d',{willReadFrequently:true});const id=x.createImageData(160,160);let s=7;const rnd=()=>(s=(s*1103515245+12345)&0x7fffffff)/0x7fffffff;
  for(let y=0;y<160;y++)for(let i=0;i<160;i++){const k=(y*160+i)*4;id.data[k]=Math.min(255,i+rnd()*18);id.data[k+1]=Math.min(255,y+rnd()*18);id.data[k+2]=Math.min(255,(i+y)/2+rnd()*18);id.data[k+3]=255}x.putImageData(id,0,0);return{c,x,id}}
