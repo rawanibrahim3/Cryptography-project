@@ -316,7 +316,7 @@ bd.addEventListener('pointermove',e=>{if(!drag)return;const[x,y]=pt(e),p=drag.p;
  p.fx=Math.max(0,Math.min(W-w,x-drag.ox))/W;p.fy=Math.max(0,Math.min(bdH-h,y-drag.oy))/W;place(p)});
 function end(){if(!drag)return;const p=drag.p;drag=null;bd.classList.remove('dg');p.cv.style.transition='';p.cv.classList.remove('up');
  const tol=.28*Math.min(w,h);if(Math.abs(p.fx*W-p.c*w)<tol&&Math.abs(p.fy*W-p.r*h)<tol){p.fx=p.c*w/W;p.fy=p.r*h/W;p.locked=true;p.z=1;p.cv.style.zIndex=1;p.cv.classList.add('lk');place(p);beep(440,.07,.04);
-  if(count()===T){pm.textContent=cur<PZ.length-1?'Complete. Well done.':'All puzzles complete. Well done.';if(cur<PZ.length-1)nx.style.display='';beep(523,.12);setTimeout(()=>beep(659,.12),130);setTimeout(()=>beep(784,.22),260);return}}
+  if(count()===T){pm.textContent=cur<PZ.length-1?'Complete. Well done.':'All puzzles complete. Well done.';{const a=document.createElement('a');a.href=PZ[cur].src;a.download=PZ[cur].title.toLowerCase().replace(/ /g,'-')+'.png';a.textContent='Save picture';a.className='pb';a.style.cssText='display:inline-block;text-decoration:none;margin:14px 0 0';pm.appendChild(document.createElement('br'));pm.appendChild(a)}if(cur<PZ.length-1)nx.style.display='';beep(523,.12);setTimeout(()=>beep(659,.12),130);setTimeout(()=>beep(784,.22),260);return}}
  pm.textContent='Placed '+count()+' / '+T}
 bd.addEventListener('pointerup',end);bd.addEventListener('pointercancel',end);
 function build(){size();tabs();bd.innerHTML='';const fr=document.createElement('div');fr.className='fr';const im=document.createElement('img');im.alt='';im.src=IMG.src;fr.appendChild(im);bd.appendChild(fr);
