@@ -118,7 +118,8 @@ button.b{cursor:pointer;background:#0e2a47;width:auto;margin:6px 6px 0 0}button.
 <div class="hd"><div><b style="color:var(--c)">GHOST PROTOCOL</b><div class="m">Device ID: <span id="me" style="color:var(--g)"></span></div></div>
 <div class="tb" role="tablist"><button data-p="pc" class="on">Compose</button><button data-p="pi">Inbox</button><button data-p="ph">History</button><button data-p="pk">Keys</button></div></div>
 
-<div class="pn on" id="pc"><label>Saved devices</label><div id="pins"></div><label for="to">Recipient device ID (must be registered)</label><input id="to" autocomplete="off" maxlength="16">
+<div class="pn on" id="pc"><label>Saved devices</label><div id="pins"></div><label for="rm">Contact by</label><select id="rm"><option value="id">Device ID</option><option value="ph">Phone number</option></select>
+<label for="to" id="tol">Recipient device ID (must be registered)</label><input id="to" autocomplete="off" maxlength="16">
 <div class="row"><div><label for="ip">Destination IP (saved note; delivery goes by Device ID)</label><input id="ip" placeholder="192.168.0.12" autocomplete="off"></div>
 <div><label for="al">Encryption</label><select id="al"><option value="aes">Automatic · AES-256-GCM (recommended)</option><option value="caesar">Caesar (shared key)</option><option value="vig">Vigenère (shared key)</option><option value="playfair">Playfair (shared key)</option><option value="hill">Hill (shared key)</option><option value="des">DES (shared key)</option></select></div></div>
 <div id="kw" hidden><label for="sk">Shared key: number for Caesar, letters for Vigenère / Playfair / Hill (4 or 9), 8 characters for DES. The key is sent automatically, locked with AES, so you do not need to share it.</label><input id="sk" autocomplete="off"><div class="st er" id="wn"></div></div>
@@ -130,6 +131,8 @@ button.b{cursor:pointer;background:#0e2a47;width:auto;margin:6px 6px 0 0}button.
 <div class="pn" id="pi"><div id="il"></div><div id="dp" hidden><label for="dk">Shared key (Caesar / Vigenère only)</label><input id="dk" autocomplete="off"><button class="b" id="dc">Decrypt selected</button><button class="b" id="ck" hidden>Crack it (try all 25 keys)</button><div class="st" id="ds"></div><div class="ct" id="pt" hidden></div></div></div>
 <div class="pn" id="ph"><div id="hl"></div></div>
 <div class="pn" id="pk"><p class="m">Your AES key pair (ECDH P-256) is generated in this browser. The private key never leaves it; only the public key is registered so peers can derive a shared AES-GCM key.</p><button class="b" id="rk">Regenerate key pair</button><div class="ct" id="pub"></div>
+<h2 style="margin-top:20px">Reach me by phone number (optional)</h2><p class="m">Register your number so others can choose "Phone number" in Compose instead of typing your device ID. The relay stores only a SHA-256 hash of the number, not the number itself.</p>
+<label for="mp">Your phone number</label><input id="mp" type="tel" autocomplete="off" maxlength="20" placeholder="01012345678"><div class="row"><div><button class="b" id="sp">Save number</button><button class="b" id="xp">Remove</button></div></div><div class="st" id="ps"></div>
 <h2 style="margin-top:20px">Connect two devices</h2><p class="m">Open this page on both devices, unlock the wall on each, then type the other device's ID in Compose.</p></div></section></section>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -256,7 +259,16 @@ document.querySelectorAll('.tb button').forEach(b=>b.onclick=()=>{document.query
 const WN={caesar:'Weak: only 25 possible keys. Anyone can break it in seconds.',vig:'Weak: broken by counting letter frequencies.',playfair:'Weak: broken by counting common letter pairs.',hill:'Weak: a few known pairs reveal the key matrix.',des:'Weak: the 56-bit key can be brute-forced.'};
 $('al').onchange=()=>{$('kw').hidden=$('al').value==='aes';$('wn').textContent=WN[$('al').value]||'';last=null};
 const cs=(t,e)=>{$('cs').textContent=t;$('cs').className='st'+(e?' er':'')};
-$('en').onclick=async()=>{last=null;$('sd').disabled=true;const to=$('to').value.trim().toLowerCase(),t=$('msg').value,al=$('al').value,ip=$('ip').value.trim();
+/* ---------- contact by phone number (hashed) ---------- */
+const phNorm=v=>{let d=String(v).replace(/\D/g,'');if(d.startsWith('00'))d=d.slice(2);else if(d.startsWith('0'))d='20'+d.slice(1);return d};
+const phHash=async v=>{const d=phNorm(v);if(d.length<10||d.length>15)return null;return sha('gp-phone:'+d)};
+async function phLookup(h){if(db){const d=await db.collection('phones').doc(h).get();return d.exists?d.data().id:null}return h===LS('gp_phone')?ME.id:null}
+const ps=(t,e)=>{$('ps').textContent=t;$('ps').className='st'+(e?' er':'')};
+$('sp').onclick=async()=>{const h=await phHash($('mp').value);if(!h)return ps('Enter a valid phone number.',1);try{const old=LS('gp_phone');if(db&&old&&old!==h)await db.collection('phones').doc(old).delete().catch(()=>{});if(db)await db.collection('phones').doc(h).set({id:ME.id,t:Date.now()});LS('gp_phone',h);$('mp').value='';ps('Saved. Others can now reach this device by your number.')}catch(e){ps('Could not save: '+e.message,1)}};
+$('xp').onclick=async()=>{const old=LS('gp_phone');try{if(db&&old)await db.collection('phones').doc(old).delete();LS('gp_phone','');ps('Number removed.')}catch(e){ps('Could not remove: '+e.message,1)}};
+$('rm').onchange=()=>{const ph=$('rm').value==='ph';$('tol').textContent=ph?'Recipient phone number (must be registered)':'Recipient device ID (must be registered)';$('to').maxLength=ph?20:16;$('to').placeholder=ph?'01012345678':'';$('to').value=''};
+$('en').onclick=async()=>{last=null;$('sd').disabled=true;let to=$('to').value.trim().toLowerCase();const t=$('msg').value,al=$('al').value,ip=$('ip').value.trim();
+if($('rm').value==='ph'){const h=await phHash($('to').value);if(!h)return cs('Enter a valid phone number.',1);to=await phLookup(h).catch(()=>null);if(!to)return cs('No device is registered with that phone number.',1)}
 if(!/^[0-9a-f]{8}$/.test(to))return cs('Recipient must be an 8-character device ID.',1);if(!t.trim())return cs('Write a message first.',1);
 if(ip&&!/^((25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(25[0-5]|2[0-4]\d|1?\d?\d)$/.test(ip))return cs('IP address format is invalid.',1);
 if(!db&&to!==ME.id)return cs('Relay not connected: only your own ID works (local loopback).',1);
