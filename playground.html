@@ -727,7 +727,92 @@
     </div>
   </section>
 
+  <section class="tool" id="tool-dh" hidden>
+    <div class="left">
+      <div><p class="sub">Alice and Bob agree on a shared secret while everything they send is public. Use small numbers so every step can be followed.</p></div>
+      <div><label for="kP">Public prime p</label><input type="text" id="kP" class="keytext" inputmode="numeric" autocomplete="off" value="23"></div>
+      <div><label for="kG">Public base g</label><input type="text" id="kG" class="keytext" inputmode="numeric" autocomplete="off" value="5"></div>
+      <div><label for="kA">Alice&rsquo;s private number a</label><input type="text" id="kA" class="keytext" inputmode="numeric" autocomplete="off" value="6"></div>
+      <div><label for="kB">Bob&rsquo;s private number b</label><input type="text" id="kB" class="keytext" inputmode="numeric" autocomplete="off" value="15"></div>
+      <p class="hint" id="kMsg" aria-live="polite"></p>
+      <div>
+        <div class="reshead"><span class="lbl">Result</span><button type="button" class="btn" id="kCopy">Copy</button></div>
+        <div class="resbox" id="kResult" aria-live="polite"></div>
+        <p class="stat" id="kStat"></p>
+      </div>
+    </div>
+    <div class="right">
+      <svg class="stage" id="kStage" viewBox="0 0 552 520" role="img" aria-label="Animation of the Diffie-Hellman key exchange"></svg>
+      <p class="note" id="kNote"></p>
+      <div class="ctrl">
+        <button type="button" class="btn play" id="kPlay">Pause</button>
+        <button type="button" class="btn" id="kReplay">Replay</button>
+        <div class="speed" role="group" aria-label="Speed">
+          <button type="button" data-s="0.5" aria-pressed="false">0.5&times;</button>
+          <button type="button" data-s="1" aria-pressed="true">1&times;</button>
+          <button type="button" data-s="2" aria-pressed="false">2&times;</button>
+        </div>
+      </div>
+      <div class="scrub">
+        <input type="range" id="kScrub" min="0" max="1000" value="0" aria-label="Animation position">
+        <span id="kTime">0:00 / 0:00</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="tool" id="tool-otp" hidden>
+    <div class="left">
+      <div><p class="sub">Each letter is shifted by one letter of a random pad that is at least as long as the message and used only once. Anything that is not a letter stays as it is.</p></div>
+      <div>
+        <span class="lbl" id="oModeLbl">Mode</span>
+        <div class="seg" role="group" aria-labelledby="oModeLbl">
+          <button type="button" id="oEnc" aria-pressed="true">Encrypt</button>
+          <button type="button" id="oDec" aria-pressed="false">Decrypt</button>
+        </div>
+      </div>
+      <div><label for="oText">Text</label><textarea id="oText" dir="auto" spellcheck="false" placeholder="Type or paste your text">HELLO</textarea></div>
+      <div>
+        <div class="reshead"><label for="oPad">One-time pad</label><button type="button" class="btn" id="oRand">Random pad</button></div>
+        <input type="text" id="oPad" class="keytext" autocomplete="off" spellcheck="false" value="XMCKL">
+        <p class="hint" id="oMsg" aria-live="polite"></p>
+      </div>
+      <div>
+        <div class="reshead"><span class="lbl">Result</span><button type="button" class="btn" id="oCopy">Copy</button></div>
+        <div class="resbox" id="oResult" aria-live="polite"></div>
+        <p class="stat" id="oStat"></p>
+      </div>
+    </div>
+    <div class="right">
+      <svg class="stage" id="oStage" viewBox="0 0 552 520" role="img" aria-label="Animation of the one-time pad adding one pad letter to each text letter"></svg>
+      <p class="note" id="oNote"></p>
+      <div class="ctrl">
+        <button type="button" class="btn play" id="oPlay">Pause</button>
+        <button type="button" class="btn" id="oReplay">Replay</button>
+        <div class="speed" role="group" aria-label="Speed">
+          <button type="button" data-s="0.5" aria-pressed="false">0.5&times;</button>
+          <button type="button" data-s="1" aria-pressed="true">1&times;</button>
+          <button type="button" data-s="2" aria-pressed="false">2&times;</button>
+        </div>
+      </div>
+      <div class="scrub">
+        <input type="range" id="oScrub" min="0" max="1000" value="0" aria-label="Animation position">
+        <span id="oTime">0:00 / 0:00</span>
+      </div>
+    </div>
+  </section>
+
 </main>
+
+<script src="web/01-caesar.js"></script>
+<script src="web/02-playfair.js"></script>
+<script src="web/03-vigenere.js"></script>
+<script src="web/04-hill.js"></script>
+<script src="web/05-aes.js"></script>
+<script src="web/06-des.js"></script>
+<script src="web/07-rsa.js"></script>
+<script src="web/08-sha256.js"></script>
+<script src="web/09-diffie-hellman.js"></script>
+<script src="web/10-one-time-pad.js"></script>
 
 <script>
 (() => {
@@ -761,12 +846,8 @@
 
   // One character. s = forward shift 0..25. Only A-Z and a-z are shifted; case is kept.
   function shiftChar(ch, s) {
-    if (ch.length === 1) {
-      const c = ch.charCodeAt(0);
-      if (c >= 65 && c <= 90) return { out: String.fromCharCode((c - 65 + s) % 26 + 65), p: c - 65, letter: true };
-      if (c >= 97 && c <= 122) return { out: String.fromCharCode((c - 97 + s) % 26 + 97), p: c - 97, letter: true };
-    }
-    return { out: ch, p: -1, letter: false };
+    const letter = /^[A-Za-z]$/.test(ch);
+    return { out: Caesar.shift(ch, s), p: letter ? ch.toUpperCase().charCodeAt(0) - 65 : -1, letter };
   }
 
   /* ============================================================
@@ -1079,16 +1160,10 @@
 
   // sign = +1 encrypt, -1 decrypt. Returns the new character and the indices involved.
   function shiftChar(ch, kIdx, sign) {
-    if (ch.length === 1) {
-      const c = ch.charCodeAt(0);
-      let base = -1;
-      if (c >= 65 && c <= 90) base = 65; else if (c >= 97 && c <= 122) base = 97;
-      if (base >= 0) {
-        const i = c - base, o = ((i + sign * kIdx) % 26 + 26) % 26;
-        return { out: String.fromCharCode(o + base), i, o, letter: true };
-      }
-    }
-    return { out: ch, i: -1, o: -1, letter: false };
+    if (!/^[A-Za-z]$/.test(ch)) return { out: ch, i: -1, o: -1, letter: false };
+    const out = Vigenere.shift(ch, kIdx, sign);
+    const n = c => c.toUpperCase().charCodeAt(0) - 65;
+    return { out, i: n(ch), o: n(out), letter: true };
   }
 
   /* ============================================================
@@ -1422,11 +1497,11 @@
 
 /* ---------- switching between algorithms (one tool at a time) ---------- */
 (() => {
-  const ids = ['caesar', 'vigenere', 'playfair', 'hill', 'des', 'aes', 'rsa', 'hash'];
+  const ids = ['caesar', 'vigenere', 'playfair', 'hill', 'des', 'aes', 'rsa', 'hash', 'dh', 'otp'];
   function show(id) {
     if (!ids.includes(id)) id = 'caesar';
     ids.forEach(i => { document.getElementById('tool-' + i).hidden = i !== id; });
-    const T={caesar:['Caesar Cipher','Classic cipher'],vigenere:['Vigen\u00e8re Cipher','Classic cipher'],playfair:['Playfair Cipher','Classic cipher'],hill:['Hill Cipher','Classic cipher'],des:['DES','Modern cipher'],aes:['AES','Modern cipher'],rsa:['RSA','Modern cipher'],hash:['SHA-256','Hash function']};
+    const T={caesar:['Caesar Cipher','Classic cipher'],vigenere:['Vigen\u00e8re Cipher','Classic cipher'],playfair:['Playfair Cipher','Classic cipher'],hill:['Hill Cipher','Classic cipher'],des:['DES','Modern cipher'],aes:['AES','Modern cipher'],rsa:['RSA','Modern cipher'],hash:['SHA-256','Hash function'],dh:['Diffie-Hellman','Key exchange'],otp:['One-Time Pad','Classic cipher']};
     document.getElementById('ptitle').textContent=T[id][0];document.getElementById('psub').textContent=T[id][1];
     window.dispatchEvent(new CustomEvent('algochange', { detail: id }));
   }
@@ -1440,24 +1515,10 @@
   const $ = s => root.querySelector(s);
   const NS = 'http://www.w3.org/2000/svg';
   const stage = $('#pStage');
-  const ALPHA = 'ABCDEFGHIKLMNOPQRSTUVWXYZ';
   const INTRO = 1.6, D = 3.6, OUT = 1.6;
   let mode = 'enc', S = null, t = 0, playing = true, speed = 1, lastTs = 0, timer = 0;
 
-  const clean = s => s.toUpperCase().replace(/J/g, 'I').replace(/[^A-Z]/g, '');
-  function square(key) {
-    const seen = new Set(), g = [];
-    for (const c of clean(key) + ALPHA) if (!seen.has(c)) { seen.add(c); g.push(c); }
-    return g;
-  }
-  function pairsEnc(s) {
-    const out = []; let i = 0;
-    while (i < s.length) {
-      const a = s[i], b = s[i + 1], f = a === 'X' ? 'Q' : 'X';
-      if (b === undefined || a === b) { out.push([a, f]); i++; } else { out.push([a, b]); i += 2; }
-    }
-    return out;
-  }
+  const { clean, square, makePairs: pairsEnc, pair } = Playfair;
   function pairsDec(s) { const out = []; for (let i = 0; i + 1 < s.length; i += 2) out.push([s[i], s[i + 1]]); return out; }
 
   function plan() {
@@ -1466,14 +1527,7 @@
     g.forEach((c, i) => pos[c] = [Math.floor(i / 5), i % 5]);
     const prs = mode === 'enc' ? pairsEnc(text) : pairsDec(text);
     const d = mode === 'enc' ? 1 : 4;
-    const steps = prs.map(([a, b]) => {
-      const [r1, c1] = pos[a], [r2, c2] = pos[b];
-      let rule, x, y;
-      if (r1 === r2) { rule = 'row'; x = [r1, (c1 + d) % 5]; y = [r2, (c2 + d) % 5]; }
-      else if (c1 === c2) { rule = 'col'; x = [(r1 + d) % 5, c1]; y = [(r2 + d) % 5, c2]; }
-      else { rule = 'rect'; x = [r1, c2]; y = [r2, c1]; }
-      return { a, b, pa: [r1, c1], pb: [r2, c2], rule, x, y, oa: g[x[0] * 5 + x[1]], ob: g[y[0] * 5 + y[1]] };
-    });
+    const steps = prs.map(([a, b]) => pair(g, a, b, d));
     const res = steps.map(s => s.oa + s.ob).join(' ');
     S = { g, steps, res, T: INTRO + steps.length * D + OUT };
 
@@ -1610,62 +1664,8 @@
   let cur = stage;
 
   /* ---------- DES tables ---------- */
-  const IP = [58,50,42,34,26,18,10,2,60,52,44,36,28,20,12,4,62,54,46,38,30,22,14,6,64,56,48,40,32,24,16,8,57,49,41,33,25,17,9,1,59,51,43,35,27,19,11,3,61,53,45,37,29,21,13,5,63,55,47,39,31,23,15,7];
-  const FP = [40,8,48,16,56,24,64,32,39,7,47,15,55,23,63,31,38,6,46,14,54,22,62,30,37,5,45,13,53,21,61,29,36,4,44,12,52,20,60,28,35,3,43,11,51,19,59,27,34,2,42,10,50,18,58,26,33,1,41,9,49,17,57,25];
-  const E = [32,1,2,3,4,5,4,5,6,7,8,9,8,9,10,11,12,13,12,13,14,15,16,17,16,17,18,19,20,21,20,21,22,23,24,25,24,25,26,27,28,29,28,29,30,31,32,1];
-  const P = [16,7,20,21,29,12,28,17,1,15,23,26,5,18,31,10,2,8,24,14,32,27,3,9,19,13,30,6,22,11,4,25];
-  const PC1 = [57,49,41,33,25,17,9,1,58,50,42,34,26,18,10,2,59,51,43,35,27,19,11,3,60,52,44,36,63,55,47,39,31,23,15,7,62,54,46,38,30,22,14,6,61,53,45,37,29,21,13,5,28,20,12,4];
-  const PC2 = [14,17,11,24,1,5,3,28,15,6,21,10,23,19,12,4,26,8,16,7,27,20,13,2,41,52,31,37,47,55,30,40,51,45,33,48,44,49,39,56,34,53,46,42,50,36,29,32];
-  const SH = [1,1,2,2,2,2,2,2,1,2,2,2,2,2,2,1];
-  const SB = [
-    [14,4,13,1,2,15,11,8,3,10,6,12,5,9,0,7,0,15,7,4,14,2,13,1,10,6,12,11,9,5,3,8,4,1,14,8,13,6,2,11,15,12,9,7,3,10,5,0,15,12,8,2,4,9,1,7,5,11,3,14,10,0,6,13],
-    [15,1,8,14,6,11,3,4,9,7,2,13,12,0,5,10,3,13,4,7,15,2,8,14,12,0,1,10,6,9,11,5,0,14,7,11,10,4,13,1,5,8,12,6,9,3,2,15,13,8,10,1,3,15,4,2,11,6,7,12,0,5,14,9],
-    [10,0,9,14,6,3,15,5,1,13,12,7,11,4,2,8,13,7,0,9,3,4,6,10,2,8,5,14,12,11,15,1,13,6,4,9,8,15,3,0,11,1,2,12,5,10,14,7,1,10,13,0,6,9,8,7,4,15,14,3,11,5,2,12],
-    [7,13,14,3,0,6,9,10,1,2,8,5,11,12,4,15,13,8,11,5,6,15,0,3,4,7,2,12,1,10,14,9,10,6,9,0,12,11,7,13,15,1,3,14,5,2,8,4,3,15,0,6,10,1,13,8,9,4,5,11,12,7,2,14],
-    [2,12,4,1,7,10,11,6,8,5,3,15,13,0,14,9,14,11,2,12,4,7,13,1,5,0,15,10,3,9,8,6,4,2,1,11,10,13,7,8,15,9,12,5,6,3,0,14,11,8,12,7,1,14,2,13,6,15,0,9,10,4,5,3],
-    [12,1,10,15,9,2,6,8,0,13,3,4,14,7,5,11,10,15,4,2,7,12,9,5,6,1,13,14,0,11,3,8,9,14,15,5,2,8,12,3,7,0,4,10,1,13,11,6,4,3,2,12,9,5,15,10,11,14,1,7,6,0,8,13],
-    [4,11,2,14,15,0,8,13,3,12,9,7,5,10,6,1,13,0,11,7,4,9,1,10,14,3,5,12,2,15,8,6,1,4,11,13,12,3,7,14,10,15,6,8,0,5,9,2,6,11,13,8,1,4,10,7,9,5,0,15,14,2,3,12],
-    [13,2,8,4,6,15,11,1,10,9,3,14,5,0,12,7,1,15,13,8,10,3,7,4,12,5,6,11,0,14,9,2,7,11,4,1,9,12,14,2,0,6,10,13,15,3,5,8,2,1,14,7,4,10,8,13,15,12,9,0,3,5,6,11]
-  ];
-
-  /* ---------- helpers ---------- */
-  const perm = (b, t) => t.map(i => b[i - 1]);
-  const xor = (a, b) => a.map((v, i) => v ^ b[i]);
-  const fromHex = h => { const o = []; for (const ch of h) { const v = parseInt(ch, 16); for (let k = 3; k >= 0; k--) o.push((v >> k) & 1); } return o; };
-  const toHex = b => { let s = ''; for (let i = 0; i < b.length; i += 4) s += (b[i] * 8 + b[i + 1] * 4 + b[i + 2] * 2 + b[i + 3]).toString(16); return s.toUpperCase(); };
+  const { IP, FP, E, P, SB, fromHex, toHex, des } = DES;
   const group4 = h => h.replace(/(.{4})(?=.)/g, '$1 ');
-  const rot = (a, n) => a.slice(n).concat(a.slice(0, n));
-
-  function subkeys(key) {
-    const k = perm(key, PC1);
-    let C = k.slice(0, 28), D = k.slice(28);
-    const C0 = C, D0 = D; let C1 = null, D1 = null;
-    const ks = SH.map((s, i) => { C = rot(C, s); D = rot(D, s); if (i === 0) { C1 = C; D1 = D; } return perm(C.concat(D), PC2); });
-    return { ks, kd: { key, pc1: k, C0, D0, C1, D1, K1: ks[0] } };
-  }
-  function fx(R, K) {
-    const ER = perm(R, E), X = xor(ER, K), out = [], sd = [];
-    for (let g = 0; g < 8; g++) {
-      const s = X.slice(g * 6, g * 6 + 6), row = s[0] * 2 + s[5], col = s[1] * 8 + s[2] * 4 + s[3] * 2 + s[4];
-      const v = SB[g][row * 16 + col], ob = [(v >> 3) & 1, (v >> 2) & 1, (v >> 1) & 1, v & 1];
-      sd.push({ s, row, col, v, ob }); out.push(...ob);
-    }
-    return { ER, X, sd, sOut: out, f: perm(out, P) };
-  }
-  function des(blockBits, keyBits, decrypt) {
-    const sk = subkeys(keyBits);
-    let ks = sk.ks; if (decrypt) ks = ks.slice().reverse();
-    const ip = perm(blockBits, IP);
-    let L = ip.slice(0, 32), R = ip.slice(32);
-    const rounds = [], L0 = L, R0 = R;
-    ks.forEach((K, i) => {
-      const d = fx(R, K), nL = R, nR = xor(L, d.f);
-      rounds.push(Object.assign({ L, R, K, nL, nR, n: decrypt ? 16 - i : i + 1 }, d));
-      L = nL; R = nR;
-    });
-    const pre = R.concat(L);
-    return { out: perm(pre, FP), pre, rounds, L0, R0, inBits: blockBits, ipBits: ip, kd: sk.kd };
-  }
 
   /* ---------- state ---------- */
   const FR = [3, 6, 6, 12, 6, 7].map(x => x / 40), RT = ['start', 'expand', 'xor', 'sbox', 'p', 'final'];
@@ -2022,71 +2022,8 @@
   const stage = $('#aStage');
 
   /* ---------- AES maths ---------- */
-  const SBOX = new Array(256), INV = new Array(256);
-  (() => {
-    const rotl = (x, n) => ((x << n) | (x >> (8 - n))) & 255;
-    let p = 1, q = 1;
-    do {
-      p = (p ^ (p << 1) ^ (p & 0x80 ? 0x11b : 0)) & 255;
-      q = (q ^ (q << 1)) & 255; q = (q ^ (q << 2)) & 255; q = (q ^ (q << 4)) & 255; if (q & 0x80) q ^= 0x09;
-      SBOX[p] = (q ^ rotl(q, 1) ^ rotl(q, 2) ^ rotl(q, 3) ^ rotl(q, 4) ^ 0x63) & 255;
-    } while (p !== 1);
-    SBOX[0] = 0x63;
-    SBOX.forEach((v, i) => INV[v] = i);
-  })();
-  const xt = a => ((a << 1) ^ (a & 0x80 ? 0x11b : 0)) & 255;
-  const gmul = (a, b) => { let r = 0; while (b) { if (b & 1) r ^= a; a = xt(a); b >>= 1; } return r; };
-  const MF = [[2, 3, 1, 1], [1, 2, 3, 1], [1, 1, 2, 3], [3, 1, 1, 2]];
-  const MI = [[14, 11, 13, 9], [9, 14, 11, 13], [13, 9, 14, 11], [11, 13, 9, 14]];
-  const RCON = [1, 2, 4, 8, 16, 32, 64, 128, 0x1b, 0x36];
-  const hx = b => b.toString(16).padStart(2, '0').toUpperCase();
-  const xorA = (a, b) => a.map((v, i) => v ^ b[i]);
+  const { SBOX, INV, MF, MI, gmul, hx, expandKey, aes } = AES;
   const group8 = h => h.replace(/(.{8})(?=.)/g, '$1 ');
-
-  // state and round keys are 16 bytes, column by column: index = col * 4 + row
-  function expandKey(key) {
-    const Nk = key.length / 4, Nr = Nk + 6, W = [];
-    for (let i = 0; i < Nk; i++) W.push(key.slice(4 * i, 4 * i + 4));
-    for (let i = Nk; i < 4 * (Nr + 1); i++) {
-      let t = W[i - 1].slice();
-      if (i % Nk === 0) { t = [t[1], t[2], t[3], t[0]].map(b => SBOX[b]); t[0] ^= RCON[i / Nk - 1]; }
-      else if (Nk > 6 && i % Nk === 4) t = t.map(b => SBOX[b]);
-      W.push(W[i - Nk].map((b, j) => b ^ t[j]));
-    }
-    const rks = [];
-    for (let r = 0; r <= Nr; r++) rks.push([].concat(W[4 * r], W[4 * r + 1], W[4 * r + 2], W[4 * r + 3]));
-    return rks;
-  }
-  const shiftRows = (s, inv) => s.map((_, i) => { const c = Math.floor(i / 4), r = i % 4; return s[((inv ? c - r + 4 : c + r) % 4) * 4 + r]; });
-  const mixCols = (s, inv) => {
-    const M = inv ? MI : MF, o = [];
-    for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) o.push(M[r].reduce((acc, m, j) => acc ^ gmul(s[c * 4 + j], m), 0));
-    return o;
-  };
-
-  function aes(block, key, dec) {
-    const rks = expandKey(key), Nr = rks.length - 1, ops = [];
-    let s = block.slice();
-    const push = (type, out, extra) => { ops.push(Object.assign({ type, inp: s, out }, extra)); s = out; };
-    if (!dec) {
-      push('ark', xorA(s, rks[0]), { round: 0, rk: rks[0] });
-      for (let r = 1; r <= Nr; r++) {
-        push('sub', s.map(b => SBOX[b]), { round: r });
-        push('shift', shiftRows(s, false), { round: r });
-        if (r < Nr) push('mix', mixCols(s, false), { round: r });
-        push('ark', xorA(s, rks[r]), { round: r, rk: rks[r] });
-      }
-    } else {
-      push('ark', xorA(s, rks[Nr]), { round: Nr, rk: rks[Nr] });
-      for (let r = Nr - 1; r >= 0; r--) {
-        push('shift', shiftRows(s, true), { round: r, inv: true });
-        push('sub', s.map(b => INV[b]), { round: r, inv: true });
-        push('ark', xorA(s, rks[r]), { round: r, rk: rks[r] });
-        if (r > 0) push('mix', mixCols(s, true), { round: r, inv: true });
-      }
-    }
-    return { out: s, ops, rks, Nr, key, inp: block, dec };
-  }
 
   /* ---------- state ---------- */
   let mode = 'enc', fmt = 'hex', size = 16, S = null, t = 0, playing = true, speed = 1, lastTs = 0, timer = 0, lastCap = '';
@@ -2519,32 +2456,7 @@
   const stage = $('#rStage');
 
   /* ---------- number theory (BigInt) ---------- */
-  const gcd = (a, b) => { while (b) [a, b] = [b, a % b]; return a; };
-  const powmod = (b, e, m) => { let r = 1n; b %= m; while (e > 0n) { if (e & 1n) r = r * b % m; b = b * b % m; e >>= 1n; } return r; };
-  function modinv(a, m) {
-    let [r0, r1, s0, s1] = [a, m, 1n, 0n];
-    while (r1) { const q = r0 / r1; [r0, r1] = [r1, r0 - q * r1]; [s0, s1] = [s1, s0 - q * s1]; }
-    return ((s0 % m) + m) % m;
-  }
-  function isPrime(n) {
-    if (n < 2n) return false;
-    const sp = [2n, 3n, 5n, 7n, 11n, 13n, 17n, 19n, 23n, 29n, 31n, 37n];
-    for (const p of sp) { if (n === p) return true; if (n % p === 0n) return false; }
-    let d = n - 1n, s = 0; while (!(d & 1n)) { d >>= 1n; s++; }
-    for (const a of sp) {
-      let x = powmod(a, d, n); if (x === 1n || x === n - 1n) continue;
-      let comp = true; for (let i = 1; i < s; i++) { x = x * x % n; if (x === n - 1n) { comp = false; break; } }
-      if (comp) return false;
-    }
-    return true;
-  }
-  const smallFactor = n => { for (let f = 2n; f * f <= n && f < 2000000n; f++) if (n % f === 0n) return f; return null; };
-  const euclid = (a, b) => { const L = []; while (b > 0n) { const q = a / b, r = a % b; L.push([a, q, b, r]); a = b; b = r; } return { lines: L, g: a }; };
-  function trace(base, exp, n) {
-    const bits = exp.toString(2); let r = 1n; const steps = [];
-    for (const ch of bits) { const r0 = r; r = r * r % n; const sq = r; let mul = null; if (ch === '1') { r = r * base % n; mul = r; } steps.push({ bit: ch, r0, sq, mul, r }); }
-    return { bits, steps, out: r };
-  }
+  const { gcd, powmod, modinv, isPrime, smallFactor, euclid, trace } = RSA;
   const parseBig = s => { s = s.replace(/[٠-٩]/g, c => c.charCodeAt(0) - 0x660).replace(/[۰-۹]/g, c => c.charCodeAt(0) - 0x6F0).replace(/[\s_,]/g, ''); return /^\d+$/.test(s) ? BigInt(s) : null; };
 
   /* ---------- state ---------- */
@@ -2977,38 +2889,7 @@
   const stage = $('#hStage');
   const ORG = '#e3a054', CRM = '#f6f1e8', BLU = '#8fb8de', GRN = '#9fd6a8';
   const MONO = "'Special Elite','Courier New',monospace";
-  const mod = (a, m = 26) => ((a % m) + m) % m;
-  const gcd = (a, b) => b ? gcd(b, a % b) : Math.abs(a);
-
-  /* ---------- maths ---------- */
-  function det(M) {
-    const n = M.length;
-    if (n === 2) return M[0][0] * M[1][1] - M[0][1] * M[1][0];
-    return M[0][0] * (M[1][1] * M[2][2] - M[1][2] * M[2][1]) - M[0][1] * (M[1][0] * M[2][2] - M[1][2] * M[2][0]) + M[0][2] * (M[1][0] * M[2][1] - M[1][1] * M[2][0]);
-  }
-  function adj(M) {
-    const n = M.length;
-    if (n === 2) return [[M[1][1], -M[0][1]], [-M[1][0], M[0][0]]];
-    const A = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
-    for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) {
-      const r = [0, 1, 2].filter(x => x !== i), c = [0, 1, 2].filter(x => x !== j);
-      const minor = M[r[0]][c[0]] * M[r[1]][c[1]] - M[r[0]][c[1]] * M[r[1]][c[0]];
-      A[j][i] = ((i + j) % 2 ? -1 : 1) * minor;
-    }
-    return A;
-  }
-  function inverse(M) {
-    const d = mod(det(M)); let di = 0;
-    for (let k = 1; k < 26; k++) if ((d * k) % 26 === 1) di = k;
-    if (!di) return null;
-    return { di, inv: adj(M).map(r => r.map(v => mod(v * di))) };
-  }
-  const mulVec = (M, v) => M.map(r => r.reduce((s, m, j) => s + m * v[j], 0));
-  function hill(text, M) { // text: array of numbers, length multiple of n
-    const n = M.length, out = [];
-    for (let i = 0; i < text.length; i += n) out.push(...mulVec(M, text.slice(i, i + n)).map(x => mod(x)));
-    return out;
-  }
+  const { mod, gcd, det, inverse, mulVec, hill } = Hill;
   const L = x => String.fromCharCode(65 + x);
   const letters = s => s.toUpperCase().replace(/[^A-Z]/g, '');
 
@@ -3287,29 +3168,7 @@
 /* ---------- SHA-256 (with a trace of every step for the animation) ---------- */
 (() => {
   const $ = q => document.querySelector(q), root = $('#tool-hash'), stage = $('#xStage');
-  const K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
-  const rr = (x, n) => (x >>> n) | (x << (32 - n)), hx = v => (v >>> 0).toString(16).padStart(8, '0');
-  function sha(text) {
-    const msg = new TextEncoder().encode(text), len = msg.length, total = ((len + 9 + 63) >> 6) << 6;
-    const m = new Uint8Array(total); m.set(msg); m[len] = 0x80;
-    const dv = new DataView(m.buffer); dv.setUint32(total - 8, Math.floor(len / 0x20000000)); dv.setUint32(total - 4, (len << 3) >>> 0);
-    let H = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
-    const blocks = [];
-    for (let o = 0; o < total; o += 64) {
-      const w = []; for (let i = 0; i < 16; i++) w[i] = dv.getUint32(o + i * 4);
-      for (let i = 16; i < 64; i++) { const x = w[i-15], y = w[i-2]; w[i] = (w[i-16] + (rr(x,7) ^ rr(x,18) ^ (x >>> 3)) + w[i-7] + (rr(y,17) ^ rr(y,19) ^ (y >>> 10))) >>> 0; }
-      let [a,b,c,d,e,f,g,h] = H; const rounds = [];
-      for (let i = 0; i < 64; i++) {
-        const t1 = (h + (rr(e,6) ^ rr(e,11) ^ rr(e,25)) + ((e & f) ^ (~e & g)) + K[i] + w[i]) >>> 0;
-        const t2 = ((rr(a,2) ^ rr(a,13) ^ rr(a,22)) + ((a & b) ^ (a & c) ^ (b & c))) >>> 0;
-        h = g; g = f; f = e; e = (d + t1) >>> 0; d = c; c = b; b = a; a = (t1 + t2) >>> 0;
-        rounds.push([a,b,c,d,e,f,g,h]);
-      }
-      H = [a,b,c,d,e,f,g,h].map((v, i) => (H[i] + v) >>> 0);
-      blocks.push({ w, rounds, H: H.slice() });
-    }
-    return { msg, padded: m, blocks, hex: H.map(hx).join('') };
-  }
+  const { K, hx, sha } = SHA256;
 
   let S, stages = [], idx = 0, acc = 0, playing = false, speed = 1, lastTs = 0;
   const NS = 'http://www.w3.org/2000/svg';
@@ -3394,6 +3253,157 @@
   window.__sha = t => sha(t).hex;
   plan(); go(0, location.hash === '#hash');
   requestAnimationFrame(loop);
+})();
+</script>
+<script>
+/* ---------- Diffie-Hellman and One-Time Pad ---------- */
+(() => {
+  const NS = 'http://www.w3.org/2000/svg';
+  const q = s => document.querySelector(s);
+  const clamp = v => Math.min(1, Math.max(0, v));
+  const fmtT = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+  function el(stage, tag, at, text) { const n = document.createElementNS(NS, tag); for (const k in at) n.setAttribute(k, at[k]); if (text !== undefined) n.textContent = text; stage.appendChild(n); return n; }
+  const txt = (stage, x, y, s, o) => el(stage, 'text', Object.assign({ x, y, 'text-anchor': 'middle', fill: '#f6f1e8', 'font-family': "'Special Elite','Courier New',monospace", 'font-size': 20 }, o), s);
+  const box = (stage, x, y, w, h, o) => el(stage, 'rect', Object.assign({ x, y, width: w, height: h, rx: 10, fill: 'rgba(255,255,255,.08)' }, o));
+
+  // shared transport: play, replay, speed, scrub, copy
+  function player(p, root, id, draw) {
+    const $ = s => q('#' + p + s);
+    let t = 0, T = 0, playing = true, speed = 1, last = 0;
+    function render() {
+      $('Stage').innerHTML = '';
+      if (T) draw($('Stage'), t);
+      $('Scrub').value = T ? Math.round(t / T * 1000) : 0;
+      $('Time').textContent = fmtT(t) + ' / ' + fmtT(T);
+      $('Play').textContent = playing ? 'Pause' : (T && t >= T ? 'Replay' : 'Play');
+    }
+    const api = { restart(total) { if (total !== undefined) T = total; t = 0; last = 0; playing = T > 0; render(); } };
+    function loop(ts) {
+      if (playing && !root.hidden) {
+        if (last) t += (ts - last) / 1000 * speed;
+        last = ts;
+        if (t >= T) { t = T; playing = false; }
+        render();
+      } else last = 0;
+      requestAnimationFrame(loop);
+    }
+    $('Play').addEventListener('click', () => { if (!T) return; if (playing) playing = false; else { if (t >= T) t = 0; playing = true; } render(); });
+    $('Replay').addEventListener('click', () => api.restart());
+    $('Scrub').addEventListener('input', e => { playing = false; t = T * e.target.value / 1000; render(); });
+    root.querySelectorAll('.speed button').forEach(b => b.addEventListener('click', () => { speed = +b.dataset.s; root.querySelectorAll('.speed button').forEach(x => x.setAttribute('aria-pressed', x === b)); }));
+    $('Copy').addEventListener('click', async () => {
+      const r = $('Result'); if (r.classList.contains('empty')) return;
+      let ok = false;
+      try { await navigator.clipboard.writeText(r.textContent); ok = true; } catch (e) { const g = document.createRange(); g.selectNodeContents(r); getSelection().removeAllRanges(); getSelection().addRange(g); }
+      $('Copy').textContent = ok ? 'Copied' : 'Select and copy';
+      setTimeout(() => $('Copy').textContent = 'Copy', 1400);
+    });
+    window.addEventListener('algochange', e => { if (e.detail === id) api.restart(); else playing = false; });
+    requestAnimationFrame(loop);
+    return api;
+  }
+  function show(p, text, empty) { const r = q('#' + p + 'Result'); r.textContent = text; r.classList.toggle('empty', !!empty); }
+
+  /* ===== Diffie-Hellman ===== */
+  (() => {
+    let S = null;
+    const { isPrime, exchange } = DH;
+    const read = id => { const s = q(id).value.trim().replace(/[٠-٩]/g, c => c.charCodeAt(0) - 0x660).replace(/[۰-۹]/g, c => c.charCodeAt(0) - 0x6F0); return /^\d{1,9}$/.test(s) ? BigInt(s) : null; };
+    const NOTES = ['Alice and Bob agree on p and g in public.', 'Each one picks a private number and never sends it.', 'Each one computes a public value: g to the private number, mod p.', 'They swap the public values. An eavesdropper sees p, g, A and B.', 'Each raises the other public value to their own private number.', 'Both get the same secret. Finding it from the public numbers is hard when p is huge.'];
+    const pl = player('k', q('#tool-dh'), 'dh', (st, t) => {
+      const k = Math.min(5, Math.floor(t / 3)), p = clamp((t - k * 3) / 3);
+      txt(st, 276, 40, 'PUBLIC:  p = ' + S.p + ',  g = ' + S.g, { fill: '#e3a054' });
+      [['Alice', 30, 'a', S.a, 'A', S.A, S.B], ['Bob', 302, 'b', S.b, 'B', S.B, S.A]].forEach(([name, x, l, priv, L, pub, other]) => {
+        const c = x + 110;
+        box(st, x, 70, 220, 380);
+        txt(st, c, 106, name, { 'font-size': 24 });
+        if (k >= 1) { txt(st, c, 150, 'private ' + l, { fill: '#9a9cab', 'font-size': 14 }); txt(st, c, 178, String(priv)); }
+        if (k >= 2) { txt(st, c, 228, L + ' = g^' + l + ' mod p', { fill: '#9a9cab', 'font-size': 14 }); if (k < 3) txt(st, c, 260, String(pub), { fill: '#e3a054', 'font-size': 26 }); }
+        if (k >= 4) { txt(st, c, 340, (l === 'a' ? 'B^a' : 'A^b') + ' mod p', { fill: '#9a9cab', 'font-size': 14 }); txt(st, c, 368, other + '^' + priv + ' mod ' + S.p, { 'font-size': 15 }); txt(st, c, 418, String(S.s), { fill: '#9fd6a8', 'font-size': 30 }); }
+      });
+      if (k >= 3) {
+        const m = k > 3 ? 1 : clamp(p / .7);
+        txt(st, 140 + 272 * m, 260, 'A = ' + S.A, { fill: '#e3a054' });
+        txt(st, 412 - 272 * m, 296, 'B = ' + S.B, { fill: '#8fb8de' });
+      }
+      if (k === 5) txt(st, 276, 494, 'Shared secret = ' + S.s, { fill: '#9fd6a8', 'font-size': 26 });
+      if (q('#kNote').textContent !== NOTES[k]) q('#kNote').textContent = NOTES[k];
+    });
+    function plan() {
+      const p = read('#kP'), g = read('#kG'), a = read('#kA'), b = read('#kB'), m = q('#kMsg');
+      let err = '';
+      if (p === null || g === null || a === null || b === null) err = 'Use whole numbers with up to 9 digits.';
+      else if (p < 5n || !isPrime(p)) err = 'p must be a prime number, 5 or bigger.';
+      else if (g < 2n || g > p - 2n) err = 'g must be from 2 to p − 2.';
+      else if (a < 1n || b < 1n || a > p - 2n || b > p - 2n) err = 'a and b must be from 1 to p − 2.';
+      m.textContent = err; m.className = 'hint' + (err ? ' err' : '');
+      if (err) { S = null; show('k', 'The result appears here.', true); q('#kStat').textContent = ''; q('#kNote').textContent = ''; pl.restart(0); return; }
+      const { A, B, s } = exchange(p, g, a, b);
+      S = { p, g, a, b, A, B, s };
+      show('k', 'Shared secret: ' + S.s);
+      q('#kStat').textContent = 'A = ' + A + ', B = ' + B + ' are sent in public.';
+      pl.restart(18);
+    }
+    ['#kP', '#kG', '#kA', '#kB'].forEach(i => q(i).addEventListener('input', plan));
+    plan();
+  })();
+
+  /* ===== One-Time Pad ===== */
+  (() => {
+    let S = null, mode = 'enc';
+    const L = i => String.fromCharCode(65 + i);
+    const pl = player('o', q('#tool-otp'), 'otp', (st, t) => {
+      const n = S.steps.length, i = Math.min(n - 1, Math.floor(t / 1.6)), p = clamp((t - i * 1.6) / 1.6), c = S.steps[i];
+      const from = Math.max(0, Math.min(i - 4, n - 9)), view = S.steps.slice(from, from + 9), x0 = 276 - view.length * 26 + 26;
+      [['TEXT', 70, 't'], ['PAD', 140, 'k'], ['RESULT', 210, 'o']].forEach(([name, y, key]) => {
+        txt(st, 276, y - 10, name, { fill: '#8d8f9b', 'font-size': 11 });
+        view.forEach((s, j) => {
+          const idx = from + j, on = idx === i, shown = key !== 'o' || idx < i || (on && p > .6) || t >= n * 1.6;
+          box(st, x0 + j * 52 - 22, y, 44, 44, { rx: 4, fill: on ? 'rgba(227,160,84,.3)' : 'rgba(255,255,255,.08)' });
+          if (shown) txt(st, x0 + j * 52, y + 30, L(s[key]), { fill: key === 'o' ? '#e3a054' : '#f6f1e8', 'font-size': 24 });
+        });
+      });
+      const sign = mode === 'enc' ? '+' : '−';
+      txt(st, 276, 330, L(c.t) + ' (' + c.t + ')  ' + sign + '  ' + L(c.k) + ' (' + c.k + ')', { 'font-size': 26 });
+      if (p > .3) txt(st, 276, 380, '(' + c.t + ' ' + sign + ' ' + c.k + ') mod 26 = ' + c.o, { fill: '#c4c6d1' });
+      if (p > .6) txt(st, 276, 450, '→ ' + L(c.o), { fill: '#e3a054', 'font-size': 40 });
+      txt(st, 276, 500, 'Letter ' + (i + 1) + ' of ' + n, { fill: '#9a9cab', 'font-size': 13 });
+    });
+    function plan() {
+      const text = q('#oText').value, pad = q('#oPad').value.toUpperCase().replace(/[^A-Z]/g, ''), m = q('#oMsg');
+      const letters = (text.match(/[A-Za-z]/g) || []).length;
+      let err = '';
+      if (!letters) err = 'Type some letters (A to Z).';
+      else if (pad.length < letters) err = 'The pad is too short: ' + pad.length + ' letters for ' + letters + '. A one-time pad never repeats.';
+      m.textContent = err || (pad.length > letters ? 'Only the first ' + letters + ' pad letters are used.' : 'Use this pad once, then destroy it.');
+      m.className = 'hint' + (err ? ' err' : '');
+      if (err) { S = null; show('o', 'The result appears here.', true); q('#oStat').textContent = ''; q('#oNote').textContent = ''; pl.restart(0); return; }
+      const steps = [];
+      const out = text.replace(/[A-Za-z]/g, ch => {
+        const base = ch <= 'Z' ? 65 : 97, a = ch.charCodeAt(0) - base, k = pad.charCodeAt(steps.length) - 65, o = OTP.shift(a, k, mode);
+        steps.push({ t: a, k, o });
+        return String.fromCharCode(base + o);
+      });
+      S = { steps: steps.slice(0, 30) };
+      show('o', out);
+      q('#oStat').textContent = letters + ' letters shifted.';
+      q('#oNote').textContent = letters > 30 ? 'The animation shows the first 30 letters.' : 'Each letter gets its own shift from the pad.';
+      pl.restart(S.steps.length * 1.6 + 1);
+    }
+    q('#oRand').addEventListener('click', () => {
+      const s = OTP.randomPad((q('#oText').value.match(/[A-Za-z]/g) || []).length);
+      q('#oPad').value = s; plan();
+    });
+    function setMode(v) {
+      const r = q('#oResult');
+      if (v !== mode && !r.classList.contains('empty')) q('#oText').value = r.textContent;
+      mode = v; q('#oEnc').setAttribute('aria-pressed', v === 'enc'); q('#oDec').setAttribute('aria-pressed', v === 'dec'); plan();
+    }
+    q('#oEnc').addEventListener('click', () => setMode('enc'));
+    q('#oDec').addEventListener('click', () => setMode('dec'));
+    ['#oText', '#oPad'].forEach(i => q(i).addEventListener('input', plan));
+    plan();
+  })();
 })();
 </script>
 <script>addEventListener('message',function(e){if(e.source===window&&e.data&&e.data.go){location.href=e.data.go+'.html'+(e.data.hash?'#'+e.data.hash:'')}});document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href]');if(a&&a.getAttribute('href')==='#')e.preventDefault()})</script></body>
