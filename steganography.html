@@ -166,6 +166,7 @@
       <div class="codeflag" id="codeflag" hidden>
         <p id="codeflagMsg" dir="rtl" lang="ar" style="font-weight:700;font-size:17px;text-align:start"></p>
         <p id="codeflagSub" style="margin-top:8px;opacity:.85"></p>
+        <p id="pyStat" class="hint" style="margin-top:6px" hidden></p>
         <div class="row">
           <button class="btn run" id="runCode">Run it &middot; &#1578;&#1588;&#1594;&#1610;&#1604;</button>
           <button class="btn" id="dontRun">&#1604;&#1575; &middot; No</button>
@@ -557,6 +558,8 @@ $('useLast').onclick=function(){if(!lastStego){$('revInfo').textContent='Hide a 
 
 function resetReveal(){
   killRun();pending=null;
+  if(pyJob&&pyJob.running)pyKill();
+  pyJob=null;
   $('out').hidden=true;$('out').textContent='';
   $('codeflag').hidden=true;$('runbox').hidden=true;$('runOut').textContent='';
 }
@@ -583,7 +586,7 @@ $('revBtn').onclick=function(){
    PART 4 - ASK FIRST, THEN RUN IN AN ISOLATED SANDBOX
    ====================================================================== */
 var pending=null;       /* the hidden code lives only here, never in the page */
-var LIMITS={jsMs:5000,pyLoadMs:45000,pyMs:10000,maxLines:500,maxChars:20000};
+var LIMITS={jsMs:5000,pyLoadMs:60000,pyMs:10000,maxLines:500,maxChars:20000};
 var run=null;
 
 function offerRun(code,lang,how){
@@ -597,12 +600,14 @@ function offerRun(code,lang,how){
   $('codeflagSub').textContent=sub;
   $('runCode').hidden=!lang.run;
   $('dontRun').textContent=lang.run?'\u0644\u0627 \u00b7 No':'OK';
+  $('pyStat').hidden=true;
+  if(lang.id==='python'){pyPkgs=pyImports(code);pyStart();pyPreload()}   /* only downloads; the code is not sent yet */
 }
 $('runCode').onclick=function(){
   if(!pending)return;
   var p=pending;pending=null;           /* one explicit approval = one run */
   $('codeflag').hidden=true;
-  runCode(p.code,p.lang);
+  if(p.lang==='python')runPython(p.code);else runCode(p.code,p.lang);
 };
 $('dontRun').onclick=function(){
   pending=null;$('codeflag').hidden=true;
@@ -625,16 +630,7 @@ function workerMain(){
   function msg(er){return String(er&&er.message||er)}
   onmessage=function(e){
     var d=e.data;onmessage=null;
-    if(d.lang==='python'){
-      try{
-        importScripts('https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js');
-        loadPyodide({indexURL:'https://cdn.jsdelivr.net/pyodide/v0.26.4/full/'}).then(function(py){
-          postMessage({type:'started'});
-          py.setStdout({batched:push});py.setStderr({batched:push});
-          try{py.runPython(d.code);done(true)}catch(er){done(false,msg(er))}
-        }).catch(function(er){done(false,'Could not load Python: '+msg(er))});
-      }catch(er){done(false,'Could not load Python: '+msg(er))}
-    }else{
+    {
       ['log','info','warn','error','debug'].forEach(function(k){console[k]=function(){push(Array.prototype.map.call(arguments,fmt).join(' '))}});
       try{(0,eval)(d.code);done(true)}catch(er){done(false,msg(er))}
     }
@@ -653,10 +649,8 @@ function sandboxBoot(){
   });
 }
 function sandboxHTML(lang){
-  /* default-src 'none' = no network, no images, no frames. Python also needs its own runtime from one CDN. */
-  var csp=lang==='python'
-    ?"default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net; connect-src https://cdn.jsdelivr.net; worker-src blob:"
-    :"default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' blob:; worker-src blob:";
+  /* default-src 'none' = no network, no images, no frames */
+  var csp="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' blob:; worker-src blob:";
   return '<!DOCTYPE html><meta http-equiv="Content-Security-Policy" content="'+csp+'"><script>('+sandboxBoot.toString()+')()<\/script>';
 }
 
@@ -664,7 +658,7 @@ function runCode(code,lang){
   killRun();
   var box=$('runbox'),out=$('runOut'),stat2=$('runStat');
   box.hidden=false;out.className='';out.textContent='';
-  stat2.textContent=lang==='python'?'Starting the Python sandbox (needs internet the first time)...':'Running JavaScript (sandboxed)...';
+  stat2.textContent='Running JavaScript (sandboxed)...';
   var frame=document.createElement('iframe'),r={frame:frame,started:false};
   frame.setAttribute('sandbox','allow-scripts');          /* no same-origin, no forms, no popups, no top navigation */
   frame.setAttribute('referrerpolicy','no-referrer');
@@ -674,26 +668,114 @@ function runCode(code,lang){
   function finish(d){
     if(run!==r)return;
     killRun();                                            /* removing the frame kills the worker, even an endless loop */
-    var lines=Array.isArray(d.lines)?d.lines.slice(0,LIMITS.maxLines).map(String):[];
-    var text=lines.join('\n');
-    if(text.length>LIMITS.maxChars)text=text.slice(0,LIMITS.maxChars)+'\n...(output truncated)';
-    if(d.ok){stat2.textContent='Output:';out.className='';out.textContent=text||'(no output)'}
-    else{stat2.textContent='Error:';out.className='err';out.textContent=(text?text+'\n':'')+String(d.error||'Unknown error').slice(0,2000)}
+    showRun(d);
   }
   r.h=function(ev){
     if(ev.source!==frame.contentWindow)return;
     var d=ev.data;if(!d||typeof d!=='object')return;
-    if(d.type==='started'&&lang==='python'&&!r.started){r.started=true;stat2.textContent='Running Python (sandboxed)...';arm(LIMITS.pyMs)}
-    else if(d.type==='done')finish(d);
+    if(d.type==='done')finish(d);
   };
   window.addEventListener('message',r.h);
-  run=r;arm(lang==='python'?LIMITS.pyLoadMs:LIMITS.jsMs);
+  run=r;arm(LIMITS.jsMs);
   frame.onload=function(){
     if(run!==r)return;
     frame.contentWindow.postMessage({cmd:'run',lang:lang,code:code,workerSrc:'('+workerMain.toString()+')()'},'*');
   };
   frame.srcdoc=sandboxHTML(lang);
   box.appendChild(frame);
+}
+
+/* ---- result box (shared by JavaScript and Python) ---- */
+function showRun(d){
+  var out=$('runOut'),st=$('runStat');
+  var lines=Array.isArray(d.lines)?d.lines.slice(0,LIMITS.maxLines).map(String):[];
+  var text=lines.join('\n');
+  if(text.length>LIMITS.maxChars)text=text.slice(0,LIMITS.maxChars)+'\n...(output truncated)';
+  if(d.ok){st.textContent='Output:';out.className='';out.textContent=text||'(no output)'}
+  else{st.textContent='Error:';out.className='err';out.textContent=(text?text+'\n':'')+String(d.error||'Unknown error').slice(0,2000)}
+}
+
+/* ---- Python: a Web Worker (py-worker.js) that starts loading as soon as Python code is found ----
+   Its security policy comes from the header set in vercel.json: no access to this site or the network. */
+var pyW=null,pyState='idle',pyJob=null,pyT=null,pyTick=null,pyT0=0,pyPkgs=[];
+/* module names the code imports (just names, so the libraries can be downloaded early; the code itself is not sent) */
+function pyImports(code){
+  var names=[],m,re=/^[ \t]*(?:from[ \t]+([A-Za-z_]\w*)|import[ \t]+([^\n#;]+))/gm;
+  while((m=re.exec(code))){
+    if(m[1])names.push(m[1]);
+    else m[2].split(',').forEach(function(x){
+      var n=x.trim().split(/[ \t]+as[ \t]+/)[0].split('.')[0];
+      if(/^[A-Za-z_]\w*$/.test(n))names.push(n);
+    });
+  }
+  return Array.from(new Set(names)).slice(0,20);
+}
+function pyPreload(){if(pyState==='ready'&&pyW&&pyPkgs.length)pyW.postMessage({cmd:'preload',pkgs:pyPkgs})}
+function pySecs(){return Math.round((Date.now()-pyT0)/1000)}
+function pyShowStat(){
+  var s=$('pyStat');if(!s)return;
+  s.hidden=false;
+  s.textContent=pyState==='ready'?'Python engine ready.'
+    :'Preparing the Python engine in the background ('+pySecs()+' s). The first time can take a while on mobile data; later visits load it from the cache.';
+}
+function pyKill(){
+  clearTimeout(pyT);clearInterval(pyTick);
+  if(pyW){try{pyW.terminate()}catch(e){}pyW=null}
+  if(pyState!=='dead')pyState='idle';
+}
+function pyFail(msg,permanent){
+  var job=pyJob;pyJob=null;
+  pyKill();
+  if(permanent)pyState='dead';
+  if(job){$('runbox').hidden=false;showRun({ok:false,lines:[],error:msg})}
+  var s=$('pyStat');if(s){s.hidden=false;s.textContent=msg}
+}
+function pyStart(){
+  if(pyW||pyState==='dead')return;
+  pyState='loading';pyT0=Date.now();
+  var w;
+  try{w=pyW=new Worker('py-worker.js')}
+  catch(e){pyFail('This browser cannot start the Python worker.',true);return}
+  w.onmessage=function(ev){
+    if(w!==pyW)return;
+    var d=ev.data;if(!d||typeof d!=='object')return;
+    if(d.type==='ready'){
+      pyState='ready';clearTimeout(pyT);clearInterval(pyTick);pyShowStat();
+      pyPreload();
+      if(pyJob&&!pyJob.running)pyExec();
+    }else if(d.type==='running'&&pyJob&&pyJob.running){
+      $('runStat').textContent='Running Python (isolated)...';
+      clearTimeout(pyT);
+      pyT=setTimeout(function(){pyFail('Stopped: it ran longer than '+Math.round(LIMITS.pyMs/1000)+' seconds.',false)},LIMITS.pyMs);
+    }else if(d.type==='fatal'){pyFail(String(d.error||'Python could not start.'),true)}
+    else if(d.type==='done'&&pyJob&&pyJob.running){clearTimeout(pyT);pyJob=null;showRun(d)}
+  };
+  w.onerror=function(){if(w===pyW)pyFail('The Python engine failed to load. Check the connection and try again.',false)};
+  clearInterval(pyTick);
+  pyTick=setInterval(function(){
+    if(pyState!=='loading'){clearInterval(pyTick);return}
+    pyShowStat();
+    if(pyJob&&!pyJob.running)$('runStat').textContent='Loading Python... '+pySecs()+' s';
+  },1000);
+  clearTimeout(pyT);
+  pyT=setTimeout(function(){if(pyState==='loading')pyFail('Python took too long to load. Check the connection and try again.',false)},LIMITS.pyLoadMs);
+  pyShowStat();
+}
+function pyExec(){
+  var j=pyJob;if(!j||j.running||!pyW)return;
+  j.running=true;
+  $('runStat').textContent='Preparing Python libraries...';
+  clearTimeout(pyT);
+  pyT=setTimeout(function(){pyFail('Python took too long to prepare. Check the connection and try again.',false)},LIMITS.pyLoadMs);
+  pyW.postMessage({cmd:'run',code:j.code});          /* the code is sent only now, after the user agreed */
+}
+function runPython(code){
+  var box=$('runbox'),out=$('runOut');
+  box.hidden=false;out.className='';out.textContent='';
+  pyJob={code:code,running:false};
+  if(pyState==='ready'){pyExec();return}
+  $('runStat').textContent='Loading Python...';
+  pyStart();
 }
 
 /* ======================================================================
