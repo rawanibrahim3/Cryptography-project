@@ -1,4 +1,4 @@
-"""Diffie-Hellman key exchange -- modular exponentiation over a shared prime."""
+"""Diffie-Hellman key exchange with small numbers (for teaching)."""
 
 
 def powmod(b, e, m):
@@ -13,6 +13,7 @@ def powmod(b, e, m):
 
 
 def is_prime(n):
+    """Trial division."""
     if n < 2:
         return False
     f = 2
@@ -24,6 +25,12 @@ def is_prime(n):
 
 
 def exchange(p, g, a, b):
+    """Alice sends A = g^a, Bob sends B = g^b, and both end up with the same secret s."""
     A = powmod(g, a, p)
     B = powmod(g, b, p)
-    return {"A": A, "B": B, "s": powmod(B, a, p)}
+    return {'A': A, 'B': B, 's': powmod(B, a, p)}
+
+
+if __name__ == '__main__':
+    r = exchange(23, 5, 6, 15)
+    print(r, powmod(r['A'], 15, 23))    # both sides get the same secret: 2

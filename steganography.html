@@ -7,7 +7,6 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700;800&family=Alfa+Slab+One&family=DM+Sans:wght@500;700&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
 <style>
   :root{--bg:#3b3d48;--brown:#e3a054;--ink:#f6f1e8;color-scheme:dark}
   *{box-sizing:border-box;margin:0;padding:0}
@@ -122,7 +121,6 @@
   <h1 class="title">Steganography</h1>
   <p class="sub">Hide a message inside a picture</p>
   <section class="card" id="card">
-    <p class="hint" id="pyStat" style="margin:0 0 14px">Loading Python... the first time takes a few seconds.</p>
     <div class="tabs" role="tablist">
       <button class="tab on" data-t="hide">Hide</button>
       <button class="tab" data-t="reveal">Reveal</button>
@@ -166,16 +164,16 @@
       <button class="opt go" id="revBtn">Reveal message</button>
       <div class="out" id="out" hidden></div>
       <div class="codeflag" id="codeflag" hidden>
-        <p id="codeflagMsg"></p>
+        <p id="codeflagMsg" dir="rtl" lang="ar" style="font-weight:700;font-size:17px;text-align:start"></p>
+        <p id="codeflagSub" style="margin-top:8px;opacity:.85"></p>
         <div class="row">
-          <button class="btn run" id="runCode">Run it</button>
-          <button class="btn" id="dontRun">No</button>
+          <button class="btn run" id="runCode">Run it &middot; &#1578;&#1588;&#1594;&#1610;&#1604;</button>
+          <button class="btn" id="dontRun">&#1604;&#1575; &middot; No</button>
         </div>
       </div>
       <div class="runbox" id="runbox" hidden>
         <p class="hint" id="runStat">Running...</p>
         <pre id="runOut"></pre>
-        <iframe id="jsSandbox" sandbox="allow-scripts"></iframe>
       </div>
     </div>
 
@@ -204,213 +202,300 @@
   </section>
 </main>
 
-<!-- ================= THE ALGORITHM (Python, runs in the browser via Pyodide) ================= -->
-<script type="text/python" id="py">
-import json, re
-import numpy as np
-
-MAGIC = b"SG"
-_stat = {"changed": 0, "total": 0}
-
-# ---- pixel buffers: the browser gives RGBA bytes, we work on RGB ----
-def _rgb(buf, w, h):
-    a = np.frombuffer(buf.to_bytes(), dtype=np.uint8).reshape(int(h), int(w), 4)
-    return a[:, :, :3].copy()
-
-def _rgba(arr):
-    h, w, _ = arr.shape
-    out = np.empty((h, w, 4), dtype=np.uint8)
-    out[:, :, :3] = arr
-    out[:, :, 3] = 255
-    return out.tobytes()
-
-# ---- core LSB ----
-def capacity(w, h):
-    """How many message bytes fit (after the 6-byte header)."""
-    return int(w) * int(h) * 3 // 8 - 6
-
-def build_payload(text):
-    data = text.encode("utf-8")
-    return MAGIC + len(data).to_bytes(4, "big") + data
-
-def embed(arr, data):
-    """Write data into the last bit of every R, G, B value, in order."""
-    bits = np.unpackbits(np.frombuffer(data, dtype=np.uint8))  # MSB first
-    flat = arr.reshape(-1).copy()
-    if bits.size > flat.size:
-        raise ValueError("Message is too long for this image.")
-    flat[:bits.size] = (flat[:bits.size] & 0xFE) | bits
-    return flat.reshape(arr.shape)
-
-def _read_bytes(stream, start, count, msb=True):
-    seg = stream[start:start + count * 8]
-    seg = seg[:len(seg) // 8 * 8].reshape(-1, 8)
-    return np.packbits(seg, axis=1, bitorder="big" if msb else "little").reshape(-1)
-
-def extract(arr):
-    """Read a message made by embed(). Returns text or None."""
-    stream = arr.reshape(-1) & 1
-    if stream.size < 48:
-        return None
-    head = _read_bytes(stream, 0, 6)
-    if bytes(head[:2]) != MAGIC:
-        return None
-    n = int.from_bytes(bytes(head[2:6]), "big")
-    if n > stream.size // 8 - 6:
-        return None
-    body = _read_bytes(stream, 48, n)
-    try:
-        return bytes(body).decode("utf-8")
-    except UnicodeDecodeError:
-        return None
-
-# ---- try common LSB layouts made by other tools ----
-_CHANNELS = [([0, 1, 2], "RGB"), ([2, 1, 0], "BGR"), ([0], "R only"), ([1], "G only"), ([2], "B only")]
-_MARKERS = re.compile(rb"(\$t3g0|#####|=====|\|\|\|)")
-
-def _good(a):
-    if len(a) < 3:
-        return None
-    ok = np.isin(a, [9, 10, 13]) | ((a >= 32) & (a < 127)) | (a >= 128)
-    if ok.mean() < 0.98:
-        return None
-    letters = ((a >= 65) & (a <= 90)) | ((a >= 97) & (a <= 122)) | (a >= 128)
-    if letters.mean() < 0.4:
-        return None
-    try:
-        return a.tobytes().decode("utf-8")
-    except UnicodeDecodeError:
-        return None
-
-def auto_extract(arr):
-    best = None
-    for ch, name in _CHANNELS:
-        stream = (arr[..., ch].reshape(-1) & 1).astype(np.uint8)
-        cap = stream.size // 8
-        for msb in (True, False):
-            tag = name + ", " + ("MSB" if msb else "LSB") + "-first bits"
-            allb = _read_bytes(stream, 0, min(cap, 200000), msb)
-            txt = None
-            zeros = np.flatnonzero(allb == 0)
-            end = int(zeros[0]) if zeros.size else -1
-            if end >= 3:
-                txt = _good(allb[:end])
-            if not txt:
-                head = allb[:60000]
-                s = np.where(head < 128, head, 63).astype(np.uint8).tobytes()
-                m = _MARKERS.search(s)
-                if m and m.start() >= 3:
-                    txt = _good(allb[:m.start()])
-            if txt and (best is None or len(txt) > len(best[0])):
-                best = (txt, tag + ", ends with a stop marker")
-            h = [int(x) for x in _read_bytes(stream, 0, 4, msb)]
-            if len(h) < 4:
-                continue
-            for little in (False, True):
-                if little:
-                    n = h[0] | h[1] << 8 | h[2] << 16 | h[3] << 24
-                else:
-                    n = h[0] << 24 | h[1] << 16 | h[2] << 8 | h[3]
-                if 3 <= n <= cap - 4:
-                    t = _good(_read_bytes(stream, 32, n, msb))
-                    if t and (best is None or len(t) > len(best[0])):
-                        best = (t, tag + ", with a " + ("little" if little else "big") + "-endian length prefix")
-    return best
-
-# ---- "where it changed" picture ----
-def _dilate(mask, r):
-    H, W = mask.shape
-    pad = np.pad(mask, r)
-    out = np.zeros_like(mask)
-    for dy in range(2 * r + 1):
-        for dx in range(2 * r + 1):
-            out |= pad[dy:dy + H, dx:dx + W]
-    return out
-
-def diff_image(a, b):
-    neq = a != b
-    changed = int(neq.sum())
-    r = max(1, round(a.shape[1] / 260))
-    mask = _dilate(neq.any(axis=2), r)
-    out = np.empty_like(a)
-    out[:] = (28, 29, 36)
-    out[mask] = (227, 160, 84)
-    return out, changed
-
-# ---- sample picture (sunset + hills) ----
-def sample():
-    w, h = 520, 346
-    ys = np.linspace(0, 1, h)
-    stops = np.array([(246, 193, 119), (230, 128, 90), (91, 74, 120)], dtype=float)
-    col = np.stack([np.interp(ys, [0, .55, 1], stops[:, c]) for c in range(3)], axis=1)
-    arr = np.repeat(col[:, None, :], w, axis=1)
-    yy, xx = np.mgrid[0:h, 0:w]
-    arr[(xx - 370) ** 2 + (yy - 120) ** 2 <= 46 ** 2] = (255, 243, 209)
-    xs = np.arange(w)
-    for L, c in enumerate([(122, 90, 134), (77, 68, 102), (47, 44, 69)]):
-        y = h * (.55 + L * .13) + np.sin(xs / (60 - L * 12) + L * 2) * 22 + np.sin(xs / 23 + L) * 7
-        arr[yy >= y[None, :]] = c
-    arr = arr + np.random.default_rng().uniform(-5, 5, (h, w, 1))
-    return _rgba(np.clip(arr, 0, 255).astype(np.uint8))
-
-# ---- functions the page calls ----
-def hide(buf, w, h, text):
-    a = _rgb(buf, w, h)
-    data = build_payload(text)
-    if len(data) - 6 > capacity(w, h):
-        raise ValueError("Message is too long for this image.")
-    out = embed(a, data)
-    diff, changed = diff_image(a, out)
-    _stat["changed"], _stat["total"] = changed, int(a.size)
-    return _rgba(out) + _rgba(diff)
-
-def stats():
-    return json.dumps(_stat)
-
-def reveal(buf, w, h):
-    a = _rgb(buf, w, h)
-    m = extract(a)
-    if m is not None:
-        return json.dumps({"found": True, "message": m, "how": ""})
-    r = auto_extract(a)
-    if r:
-        return json.dumps({"found": True, "message": r[0], "how": r[1]})
-    return json.dumps({"found": False})
-
-# ---- the 3-pixel lab ----
-PIXELS = [(146, 203, 87), (58, 121, 240), (200, 77, 33)]
-
-def lab(char):
-    ch = (char or "H")[:1]
-    code = ord(ch) & 255
-    bits = format(code, "08b")
-    rows = []
-    for i in range(9):
-        p, c = divmod(i, 3)
-        v = PIXELS[p][c]
-        mb = int(bits[i]) if i < 8 else None
-        nv = v if mb is None else (v & 254) | mb
-        rows.append({"p": p, "c": c, "v": v, "mb": mb, "nv": nv,
-                     "vbin": format(v, "08b"), "nvbin": format(nv, "08b")})
-    return json.dumps({"char": ch, "code": code, "bits": bits, "rows": rows})
-</script>
-
-<!-- ================= PAGE GLUE (JavaScript): only loads files, calls Python, draws results ================= -->
+<!-- ================= THE ALGORITHM + PAGE (pure JavaScript, no Python needed) ================= -->
 <script>
 (function(){
+"use strict";
 var $=function(i){return document.getElementById(i)};
-var MAXW=1000, cover=null, coverCap=0, lastStego=null, revImg=null;
-var py=null, ready=false, F={};
 
-/* ---- start Python ---- */
-loadPyodide().then(function(p){py=p;return p.loadPackage('numpy')}).then(function(){
-  py.runPython($('py').textContent);
-  ['sample','hide','stats','reveal','lab','capacity'].forEach(function(n){F[n]=py.globals.get(n)});
-  ready=true;$('pyStat').textContent='Python is ready.';upd();build();
-}).catch(function(){$('pyStat').textContent='Could not load Python. Check your internet connection and reload.'});
+/* ======================================================================
+   PART 1 - STEGANOGRAPHY ALGORITHM (LSB). Pure functions, no DOM access.
+   ====================================================================== */
+//ALGO-START
+var MAGIC=[0x53,0x47];                    /* "SG" */
+var stat={changed:0,total:0};
+var DEC=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true});
 
-function bytesOf(pr){var u=pr.toJs();pr.destroy();return u}
-function toID(u8,w,h){return new ImageData(new Uint8ClampedArray(u8.buffer.slice(u8.byteOffset,u8.byteOffset+u8.byteLength)),w,h)}
+/* ---- pixel buffers: the browser gives RGBA, we work on RGB ---- */
+function rgbOf(id){
+  var d=id.data,n=id.width*id.height,o=new Uint8Array(n*3),i,j=0,k=0;
+  for(i=0;i<n;i++,j+=4){o[k++]=d[j];o[k++]=d[j+1];o[k++]=d[j+2]}
+  return o;
+}
+function rgbaOf(rgb,w,h){
+  var n=w*h,o=new Uint8ClampedArray(n*4),i,k=0,j=0;
+  for(i=0;i<n;i++){o[j++]=rgb[k++];o[j++]=rgb[k++];o[j++]=rgb[k++];o[j++]=255}
+  return new ImageData(o,w,h);
+}
+
+/* ---- core LSB ---- */
+function capacity(w,h){return Math.floor(w*h*3/8)-6}   /* message bytes that fit, after the 6-byte header */
+
+function buildPayload(text){
+  var data=new TextEncoder().encode(text),p=new Uint8Array(6+data.length),n=data.length;
+  p[0]=MAGIC[0];p[1]=MAGIC[1];
+  p[2]=(n>>>24)&255;p[3]=(n>>>16)&255;p[4]=(n>>>8)&255;p[5]=n&255;
+  p.set(data,6);
+  return p;
+}
+
+/* write data into the last bit of every R, G, B value, in order (MSB first) */
+function embed(rgb,data){
+  var out=rgb.slice(),bit=0,i,k,b;
+  if(data.length*8>out.length)throw new Error('Message is too long for this image.');
+  for(i=0;i<data.length;i++){
+    b=data[i];
+    for(k=7;k>=0;k--){out[bit]=(out[bit]&0xFE)|((b>>k)&1);bit++}
+  }
+  return out;
+}
+
+/* bit stream -> bytes */
+function readBytes(s,start,count,msb){
+  var end=Math.min(s.length,start+count*8),n=Math.max(0,Math.floor((end-start)/8)),o=new Uint8Array(n),i,k,v,p;
+  for(i=0;i<n;i++){
+    v=0;p=start+i*8;
+    if(msb){for(k=0;k<8;k++)v=(v<<1)|s[p+k]}
+    else{for(k=0;k<8;k++)v|=s[p+k]<<k}
+    o[i]=v;
+  }
+  return o;
+}
+function lsbStream(rgb,chs){
+  var n=rgb.length/3,o=new Uint8Array(n*chs.length),i,c,k=0;
+  for(i=0;i<n;i++)for(c=0;c<chs.length;c++)o[k++]=rgb[i*3+chs[c]]&1;
+  return o;
+}
+
+/* read a message made by embed(). Returns text or null */
+function extract(rgb){
+  var stream=lsbStream(rgb,[0,1,2]);
+  if(stream.length<48)return null;
+  var head=readBytes(stream,0,6,true);
+  if(head[0]!==MAGIC[0]||head[1]!==MAGIC[1])return null;
+  var n=head[2]*16777216+head[3]*65536+head[4]*256+head[5];
+  if(n>Math.floor(stream.length/8)-6)return null;
+  try{return DEC.decode(readBytes(stream,48,n,true))}catch(e){return null}
+}
+
+/* ---- try common LSB layouts made by other tools ---- */
+var CHANNELS=[[[0,1,2],'RGB'],[[2,1,0],'BGR'],[[0],'R only'],[[1],'G only'],[[2],'B only']];
+var MARKERS=/(\$t3g0|#####|=====|\|\|\|)/;
+
+function cpLen(s){var n=0,i;for(i=0;i<s.length;i++){var c=s.charCodeAt(i);if(c>=0xD800&&c<0xDC00)i++;n++}return n}
+
+function good(a){
+  if(a.length<3)return null;
+  var ok=0,lt=0,i,v;
+  for(i=0;i<a.length;i++){
+    v=a[i];
+    if(v===9||v===10||v===13||(v>=32&&v<127)||v>=128)ok++;
+    if((v>=65&&v<=90)||(v>=97&&v<=122)||v>=128)lt++;
+  }
+  if(ok/a.length<0.98)return null;
+  if(lt/a.length<0.4)return null;
+  try{return DEC.decode(a)}catch(e){return null}
+}
+
+function autoExtract(rgb){
+  var best=null,ci,mi,i,little;
+  for(ci=0;ci<CHANNELS.length;ci++){
+    var chs=CHANNELS[ci][0],name=CHANNELS[ci][1];
+    var stream=lsbStream(rgb,chs),cap=Math.floor(stream.length/8);
+    for(mi=0;mi<2;mi++){
+      var msb=mi===0;
+      var tag=name+', '+(msb?'MSB':'LSB')+'-first bits';
+      var allb=readBytes(stream,0,Math.min(cap,200000),msb);
+      var txt=null,end=-1;
+      for(i=0;i<allb.length;i++){if(allb[i]===0){end=i;break}}
+      if(end>=3)txt=good(allb.subarray(0,end));
+      if(!txt){
+        var hl=Math.min(allb.length,60000),s='';
+        for(i=0;i<hl;i++)s+=String.fromCharCode(allb[i]<128?allb[i]:63);
+        var m=MARKERS.exec(s);
+        if(m&&m.index>=3)txt=good(allb.subarray(0,m.index));
+      }
+      if(txt&&(best===null||cpLen(txt)>cpLen(best[0])))best=[txt,tag+', ends with a stop marker'];
+      var h=readBytes(stream,0,4,msb);
+      if(h.length<4)continue;
+      for(little=0;little<2;little++){
+        var n=little?(h[0]+h[1]*256+h[2]*65536+h[3]*16777216):(h[0]*16777216+h[1]*65536+h[2]*256+h[3]);
+        if(n>=3&&n<=cap-4){
+          var t=good(readBytes(stream,32,n,msb));
+          if(t&&(best===null||cpLen(t)>cpLen(best[0])))best=[t,tag+', with a '+(little?'little':'big')+'-endian length prefix'];
+        }
+      }
+    }
+  }
+  return best;
+}
+
+/* ---- "where it changed" picture ---- */
+function dilate(m,w,h,r){
+  var t=new Uint8Array(w*h),o=new Uint8Array(w*h),x,y,row,cnt,add,rem;
+  for(y=0;y<h;y++){
+    row=y*w;cnt=0;
+    for(x=0;x<=Math.min(r,w-1);x++)cnt+=m[row+x];
+    for(x=0;x<w;x++){
+      t[row+x]=cnt>0?1:0;
+      add=x+r+1;rem=x-r;
+      if(add<w)cnt+=m[row+add];
+      if(rem>=0)cnt-=m[row+rem];
+    }
+  }
+  for(x=0;x<w;x++){
+    cnt=0;
+    for(y=0;y<=Math.min(r,h-1);y++)cnt+=t[y*w+x];
+    for(y=0;y<h;y++){
+      o[y*w+x]=cnt>0?1:0;
+      add=y+r+1;rem=y-r;
+      if(add<h)cnt+=t[add*w+x];
+      if(rem>=0)cnt-=t[rem*w+x];
+    }
+  }
+  return o;
+}
+function diffImage(a,b,w,h){
+  var n=w*h,m=new Uint8Array(n),changed=0,p,q,d0,d1,d2;
+  for(p=0;p<n;p++){
+    q=p*3;d0=a[q]!==b[q];d1=a[q+1]!==b[q+1];d2=a[q+2]!==b[q+2];
+    changed+=(+d0)+(+d1)+(+d2);
+    m[p]=(d0||d1||d2)?1:0;
+  }
+  m=dilate(m,w,h,Math.max(1,Math.round(w/260)));
+  var out=new Uint8Array(n*3);
+  for(p=0;p<n;p++){
+    q=p*3;
+    if(m[p]){out[q]=227;out[q+1]=160;out[q+2]=84}
+    else{out[q]=28;out[q+1]=29;out[q+2]=36}
+  }
+  return {rgb:out,changed:changed};
+}
+
+/* ---- sample picture (sunset + hills) ---- */
+function sample(){
+  var w=520,h=346,d=new Uint8ClampedArray(w*h*4),x,y,c,L;
+  var stops=[[246,193,119],[230,128,90],[91,74,120]];
+  var hills=[[122,90,134],[77,68,102],[47,44,69]];
+  function grad(t,ch){
+    if(t<=.55){var f=t/.55;return stops[0][ch]+(stops[1][ch]-stops[0][ch])*f}
+    var g=(t-.55)/.45;return stops[1][ch]+(stops[2][ch]-stops[1][ch])*g;
+  }
+  var hy=[];
+  for(L=0;L<3;L++){hy[L]=[];for(x=0;x<w;x++)hy[L][x]=h*(.55+L*.13)+Math.sin(x/(60-L*12)+L*2)*22+Math.sin(x/23+L)*7}
+  var i=0,col,noise,v;
+  for(y=0;y<h;y++){
+    var t=y/(h-1);
+    for(x=0;x<w;x++){
+      col=[grad(t,0),grad(t,1),grad(t,2)];
+      if((x-370)*(x-370)+(y-120)*(y-120)<=46*46)col=[255,243,209];
+      for(L=0;L<3;L++)if(y>=hy[L][x])col=hills[L];
+      noise=Math.random()*10-5;
+      for(c=0;c<3;c++){v=col[c]+noise;d[i++]=v<0?0:v>255?255:Math.floor(v)}
+      d[i++]=255;
+    }
+  }
+  return new ImageData(d,w,h);
+}
+
+/* ---- functions the page calls ---- */
+function hide(id,text){
+  var w=id.width,h=id.height,a=rgbOf(id),data=buildPayload(text);
+  if(data.length-6>capacity(w,h))throw new Error('Message is too long for this image.');
+  var out=embed(a,data),df=diffImage(a,out,w,h);
+  stat.changed=df.changed;stat.total=a.length;
+  return {out:rgbaOf(out,w,h),diff:rgbaOf(df.rgb,w,h)};
+}
+function reveal(id){
+  var a=rgbOf(id),m=extract(a);
+  if(m!==null)return {found:true,message:m,how:''};
+  var r=autoExtract(a);
+  if(r)return {found:true,message:r[0],how:r[1]};
+  return {found:false};
+}
+
+/* ---- the 3-pixel lab ---- */
+var PIXELS=[[146,203,87],[58,121,240],[200,77,33]];
+function pad8(n){var s=n.toString(2);while(s.length<8)s='0'+s;return s}
+function lab(char){
+  var ch=Array.from(char||'H')[0],code=ch.codePointAt(0)&255,bits=pad8(code),rows=[],i,p,c,v,mb,nv;
+  for(i=0;i<9;i++){
+    p=Math.floor(i/3);c=i%3;v=PIXELS[p][c];
+    mb=i<8?parseInt(bits.charAt(i),10):null;
+    nv=mb===null?v:((v&254)|mb);
+    rows.push({p:p,c:c,v:v,mb:mb,nv:nv,vbin:pad8(v),nvbin:pad8(nv)});
+  }
+  return {char:ch,code:code,bits:bits,rows:rows};
+}
+//ALGO-END
+
+/* ======================================================================
+   PART 2 - DETECTING HIDDEN CODE (text is analysed, never executed here)
+   ====================================================================== */
+/* each rule: [regex, points]. A language needs 3+ points to count as code. */
+var LANGS=[
+  {id:'python',name:'Python',run:true,rules:[
+    [/^\s*(def|class)\s+\w+[^\n]*:\s*$/m,3],
+    [/^\s*(import\s+[\w.]+|from\s+[\w.]+\s+import\s+)/m,3],
+    [/^\s*print\s*\(.*\)\s*$/m,3],
+    [/^\s*#!.*python/m,3],
+    [/\bif\s+__name__\s*==/,3],
+    [/^\s*(if|elif|while|for|with|try|except|else|finally)\b[^\n]*:\s*$/m,2],
+    [/\bprint\s*\(/,1],
+    [/\b(range|len|enumerate|isinstance)\s*\(/,1],
+    [/\bself\./,1],
+    [/\b(None|True|False)\b/,1],
+    [/\bf(["'])[^"'\n]*\{[^}\n]*\}/,1],
+    [/^\s{4}\S/m,1]
+  ]},
+  {id:'javascript',name:'JavaScript',run:true,rules:[
+    [/\bfunction\s*[\w$]*\s*\(/,3],
+    [/\b(const|let|var)\s+[\w$]+\s*(=|;)/,3],
+    [/\bconsole\.(log|error|warn|info|table)\s*\(/,3],
+    [/\b(document|window)\.\w+/,2],
+    [/\balert\s*\(/,2],
+    [/(\([^)]*\)|[\w$]+)\s*=>/,2],
+    [/\b(require\s*\(|import\s+[^\n]*\s+from\s+['"])/,2],
+    [/\b(async|await|setTimeout|setInterval|JSON\.(parse|stringify)|Math\.\w+)\b/,1],
+    [/(===|!==)/,1],
+    [/;\s*$/m,1]
+  ]},
+  {id:'html',name:'HTML/PHP',run:false,rules:[
+    [/<script\b|<\?php|<html\b|<!DOCTYPE\s+html|<iframe\b|<svg\b[^>]*onload/i,3]
+  ]},
+  {id:'shell',name:'Shell',run:false,rules:[
+    [/^#!\s*\/(usr\/)?bin\/(env\s+)?(ba|z)?sh/m,3],
+    [/\b(curl|wget)\s+[^\n]*(\||-O|-o)\s*/,3],
+    [/\brm\s+-[rf]+\b|\bchmod\s+[+0-7]|\bsudo\s+\w+/,3],
+    [/^\s*(echo|export|cd|ls|cat|grep|apt(-get)?|pip|npm)\s+\S+/m,1]
+  ]},
+  {id:'c',name:'C / C++ / Java / C#',run:false,rules:[
+    [/#include\s*[<"]|\bint\s+main\s*\(|\bpublic\s+(static\s+)?(class|void)\b|System\.out\.print|\busing\s+System\s*;|Console\.Write(Line)?\s*\(|\bstd::/,3]
+  ]},
+  {id:'sql',name:'SQL',run:false,rules:[
+    [/\b(SELECT\s+[\s\S]+?\s+FROM|INSERT\s+INTO|DROP\s+(TABLE|DATABASE)|DELETE\s+FROM|UPDATE\s+\w+\s+SET)\b/i,3]
+  ]},
+  {id:'other',name:'another language',run:false,rules:[
+    [/\bpackage\s+main\b|\bfmt\.Print|\bfn\s+main\s*\(\s*\)|\bprintln!\s*\(|\bputs\s+["']|^\s*require\s+["'][\w\/]+["']\s*$/m,3]
+  ]}
+];
+function detectCode(text){
+  var t=String(text||'').trim(),best=null,i,j,score;
+  if(t.length<3)return null;
+  for(i=0;i<LANGS.length;i++){
+    score=0;
+    for(j=0;j<LANGS[i].rules.length;j++)if(LANGS[i].rules[j][0].test(t))score+=LANGS[i].rules[j][1];
+    if(score>=3&&(best===null||score>best.score))best={lang:LANGS[i],score:score};
+  }
+  return best?best.lang:null;
+}
+
+/* ======================================================================
+   PART 3 - PAGE GLUE: loads files, calls the algorithm, draws results
+   ====================================================================== */
+var MAXW=1000,cover=null,coverCap=0,lastStego=null,revImg=null;
+
+function toID(id){return id}   /* the algorithm already returns ImageData */
 
 /* tabs */
 var tabs=document.querySelectorAll('.tab');
@@ -418,7 +503,7 @@ function tab(t){tabs.forEach(function(b){b.classList.toggle('on',b.dataset.t===t
   ['hide','reveal','how'].forEach(function(n){$('p-'+n).hidden=n!==t})}
 tabs.forEach(function(b){b.onclick=function(){tab(b.dataset.t)}});
 
-/* image helpers (browser only decodes the file; all maths is in Python) */
+/* image helpers (browser only decodes the file) */
 function toImageData(img,native){
   var w=img.naturalWidth||img.width,h=img.naturalHeight||img.height,k=native?1:Math.min(1,MAXW/w);
   w=Math.max(1,Math.round(w*k));h=Math.max(1,Math.round(h*k));
@@ -435,138 +520,190 @@ function paint(cv,id){cv.width=id.width;cv.height=id.height;cv.getContext('2d').
 
 /* hide */
 function setCover(id,label){
-  cover=id;coverCap=(id&&ready)?F.capacity(id.width,id.height):0;
+  cover=id;coverCap=id?capacity(id.width,id.height):0;
   $('srcInfo').textContent=id?label+' \u2022 '+id.width+'\u00d7'+id.height+' px':'Could not read that image.';
   upd();
 }
 function upd(){
-  var has=ready&&cover&&$('msg').value.length>0;
-  if(cover&&ready){var need=new TextEncoder().encode($('msg').value).length;
+  var has=cover&&$('msg').value.length>0;
+  if(cover){var need=new TextEncoder().encode($('msg').value).length;
     $('cap').textContent='Message size: '+need+' of '+coverCap+' bytes available';
     $('cap').style.color=need>coverCap?'#ffb3a1':'';has=has&&need<=coverCap}
   else $('cap').innerHTML='&nbsp;';
   $('hideBtn').disabled=!has;
 }
 $('f1').onchange=function(e){var f=e.target.files[0];if(f)loadFile(f,function(id){setCover(id,f.name)})};
-$('sample').onclick=function(){
-  if(!ready){$('srcInfo').textContent='Python is still loading...';return}
-  setCover(toID(bytesOf(F.sample()),520,346),'Sample image');
-};
+$('sample').onclick=function(){setCover(sample(),'Sample image')};
 $('msg').oninput=upd;
 $('hideBtn').onclick=function(){
   var b=$('hideBtn');$('hideErr').textContent='';b.disabled=true;b.textContent='Hiding...';
   setTimeout(function(){
     try{
-      var w=cover.width,h=cover.height,n=w*h*4,u=bytesOf(F.hide(cover.data,w,h,$('msg').value));
-      var out=toID(u.subarray(0,n),w,h),diff=toID(u.subarray(n),w,h),st=JSON.parse(F.stats());
-      lastStego=out;
-      paint($('cA'),cover);paint($('cB'),out);paint($('cD'),diff);
-      $('resNote').textContent='Changed '+st.changed+' colour values out of '+st.total+'. Each by at most 1 out of 255.';
+      var r=hide(cover,$('msg').value);
+      lastStego=r.out;
+      paint($('cA'),cover);paint($('cB'),r.out);paint($('cD'),r.diff);
+      $('resNote').textContent='Changed '+stat.changed+' colour values out of '+stat.total+'. Each by at most 1 out of 255.';
       $('res').hidden=false;$('res').scrollIntoView({behavior:'smooth',block:'nearest'});
     }catch(e){$('hideErr').textContent='Message is too long for this image.'}
     b.textContent='Hide message';upd();
   },30);
 };
 $('dl').onclick=function(){$('cB').toBlob(function(bl){var a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download='secret-image.png';document.body.appendChild(a);a.click();a.remove()},'image/png')};
-$('toReveal').onclick=function(){revImg=lastStego;$('revInfo').textContent='The image you just made';$('out').hidden=true;tab('reveal')};
+$('toReveal').onclick=function(){revImg=lastStego;$('revInfo').textContent='The image you just made';resetReveal();tab('reveal')};
 
 /* reveal */
-$('f2').onchange=function(e){var f=e.target.files[0];if(f)loadFile(f,function(id){revImg=id;$('revInfo').textContent=id?f.name+' \u2022 '+id.width+'\u00d7'+id.height+' px':'Could not read that image.';$('out').hidden=true},true)};
-$('useLast').onclick=function(){if(!lastStego){$('revInfo').textContent='Hide a message first in the Hide tab.';return}revImg=lastStego;$('revInfo').textContent='The image you just made';$('out').hidden=true};
-$('revBtn').onclick=function(){
-  var o=$('out');o.hidden=false;
+$('f2').onchange=function(e){var f=e.target.files[0];if(f)loadFile(f,function(id){revImg=id;$('revInfo').textContent=id?f.name+' \u2022 '+id.width+'\u00d7'+id.height+' px':'Could not read that image.';resetReveal()},true)};
+$('useLast').onclick=function(){if(!lastStego){$('revInfo').textContent='Hide a message first in the Hide tab.';return}revImg=lastStego;$('revInfo').textContent='The image you just made';resetReveal()};
+
+function resetReveal(){
+  killRun();pending=null;
+  $('out').hidden=true;$('out').textContent='';
   $('codeflag').hidden=true;$('runbox').hidden=true;$('runOut').textContent='';
-  if(!ready){o.className='out bad';o.textContent='Python is still loading...';return}
-  if(!revImg){o.className='out bad';o.textContent='Choose an image first.';return}
-  var j=JSON.parse(F.reveal(revImg.data,revImg.width,revImg.height));
-  if(!j.found){o.className='out bad';o.textContent='No hidden message found. This page reads images made by its own Hide tab, and it also tries the most common LSB layouts used by other tools. If the image was saved as JPEG, resized, or sent through an app that recompresses it, the message is gone.'}
-  else{
-    o.className='out';o.textContent=j.message;
-    if(j.how){var s=document.createElement('div');s.style.cssText='margin-top:10px;font-size:12px;opacity:.6';s.textContent='Found with another tool\u2019s layout: '+j.how;o.appendChild(s)}
-    offerRun(j.message);
+}
+
+$('revBtn').onclick=function(){
+  var o=$('out');resetReveal();
+  if(!revImg){o.hidden=false;o.className='out bad';o.textContent='Choose an image first.';return}
+  var j=reveal(revImg);
+  if(!j.found){
+    o.hidden=false;o.className='out bad';
+    o.textContent='No hidden message found. This page reads images made by its own Hide tab, and it also tries the most common LSB layouts used by other tools. If the image was saved as JPEG, resized, or sent through an app that recompresses it, the message is gone.';
+    return;
   }
+  var lang=detectCode(j.message);
+  if(lang){            /* code: do NOT show it, ask first */
+    offerRun(j.message,lang,j.how);
+    return;
+  }
+  o.hidden=false;o.className='out';o.textContent=j.message;   /* plain text: show it */
+  if(j.how){var s=document.createElement('div');s.style.cssText='margin-top:10px;font-size:12px;opacity:.6';s.textContent='Found with another tool\u2019s layout: '+j.how;o.appendChild(s)}
 };
 
-/* ---- detect whether the revealed text looks like runnable code ---- */
-function detectLang(text){
-  var t=text.trim();if(t.length<3)return null;
-  var py=0,js=0;
-  if(/^\s*(def|class|import|from)\s/m.test(t))py+=2;
-  if(/:\s*$/m.test(t)&&/^\s*(if|for|while|def|class|elif|else|try|except)\b/m.test(t))py+=2;
-  if(/\bprint\s*\(/.test(t))py+=1;
-  if(/\bself\b/.test(t))py+=1;
-  if(/^\s*#/m.test(t))py+=1;
-  if(/\b(function|const|let|var)\s+\w+/.test(t))js+=2;
-  if(/console\.(log|error|warn)\s*\(/.test(t))js+=2;
-  if(/=>\s*{?/.test(t))js+=1;
-  if(/;\s*$/m.test(t))js+=1;
-  if(/\b(document|window)\./.test(t))js+=1;
-  if(py===0&&js===0)return null;
-  return py>=js?'python':'javascript';
-}
+/* ======================================================================
+   PART 4 - ASK FIRST, THEN RUN IN AN ISOLATED SANDBOX
+   ====================================================================== */
+var pending=null;       /* the hidden code lives only here, never in the page */
+var LIMITS={jsMs:5000,pyLoadMs:45000,pyMs:10000,maxLines:500,maxChars:20000};
+var run=null;
 
-/* ---- offer to run it, never run automatically ---- */
-function offerRun(text){
-  var lang=detectLang(text);
-  if(!lang)return;
+function offerRun(code,lang,how){
+  pending={code:code,lang:lang.id};
   var cf=$('codeflag');cf.hidden=false;
-  $('codeflagMsg').textContent='This looks like '+(lang==='python'?'Python':'JavaScript')+' code. It came from an image and nobody has reviewed it. Run it only if you trust where the image came from.';
-  $('runCode').onclick=function(){cf.hidden=true;runCode(text,lang)};
-  $('dontRun').onclick=function(){cf.hidden=true};
+  $('codeflagMsg').textContent='\u062a\u0645 \u0627\u0643\u062a\u0634\u0627\u0641 \u0643\u0648\u062f \u0628\u0631\u0645\u062c\u064a \u0645\u062e\u0641\u064a\u060c \u0647\u0644 \u062a\u0631\u064a\u062f \u062a\u0634\u063a\u064a\u0644\u0647\u061f';
+  var sub='Detected: '+lang.name+'. ';
+  if(lang.run)sub+='It came from an image and nobody has reviewed it. It runs only if you press Run, inside an isolated sandbox with no access to this page or your data, and with time and output limits. The code itself is not shown, only its result. Run it only if you trust where the image came from.';
+  else sub+='This page can only run Python and JavaScript, so it will not be run, and its content is not shown.';
+  if(how)sub+=' (Found with another tool\u2019s layout: '+how+'.)';
+  $('codeflagSub').textContent=sub;
+  $('runCode').hidden=!lang.run;
+  $('dontRun').textContent=lang.run?'\u0644\u0627 \u00b7 No':'OK';
+}
+$('runCode').onclick=function(){
+  if(!pending)return;
+  var p=pending;pending=null;           /* one explicit approval = one run */
+  $('codeflag').hidden=true;
+  runCode(p.code,p.lang);
+};
+$('dontRun').onclick=function(){
+  pending=null;$('codeflag').hidden=true;
+  var o=$('out');o.hidden=false;o.className='out bad';o.textContent='Not run. The hidden code stays hidden.';
+};
+
+function killRun(){
+  if(!run)return;
+  clearTimeout(run.t);window.removeEventListener('message',run.h);
+  if(run.frame.parentNode)run.frame.parentNode.removeChild(run.frame);
+  run=null;
 }
 
-/* ---- run Python: same Pyodide instance as the rest of this page ---- */
-function runPython(code){
-  var box=$('runbox'),out=$('runOut'),stat=$('runStat');
-  box.hidden=false;out.className='';out.textContent='';stat.textContent='Running Python...';
-  var lines=[];
-  try{
-    py.setStdout({batched:function(s){lines.push(s)}});
-    py.setStderr({batched:function(s){lines.push(s)}});
-    py.runPython(code);
-    stat.textContent='Output:';out.textContent=lines.join('\n')||'(no output)';
-  }catch(e){
-    stat.textContent='Error:';out.className='err';out.textContent=lines.join('\n')+(lines.length?'\n':'')+String(e.message||e);
-  }finally{
-    py.setStdout();py.setStderr();
-  }
-}
-
-/* ---- run JavaScript: isolated sandboxed iframe, no network, no access to this page ---- */
-function runJS(code){
-  var box=$('runbox'),out=$('runOut'),stat=$('runStat');
-  box.hidden=false;out.className='';out.textContent='';stat.textContent='Running JavaScript (sandboxed)...';
-  var frame=$('jsSandbox');
-  var handler=function(ev){
-    if(ev.source!==frame.contentWindow)return;
-    window.removeEventListener('message',handler);
-    if(ev.data.ok){stat.textContent='Output:';out.textContent=ev.data.lines.join('\n')||'(no output)'}
-    else{stat.textContent='Error:';out.className='err';out.textContent=ev.data.lines.concat([ev.data.error]).join('\n')}
+/* ---- code that lives INSIDE the sandbox (shipped as text, never run on this page) ---- */
+function workerMain(){
+  var lines=[],size=0,cut=false,MAXL=500,MAXC=20000;
+  function push(s){s=String(s);if(cut)return;if(lines.length>=MAXL||size+s.length>MAXC){cut=true;lines.push('...(output truncated)');return}lines.push(s);size+=s.length}
+  function fmt(v){if(typeof v==='string')return v;try{if(typeof v==='object'&&v!==null)return JSON.stringify(v)}catch(e){}return String(v)}
+  function done(ok,err){postMessage({type:'done',ok:ok,lines:lines,error:err})}
+  function msg(er){return String(er&&er.message||er)}
+  onmessage=function(e){
+    var d=e.data;onmessage=null;
+    if(d.lang==='python'){
+      try{
+        importScripts('https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js');
+        loadPyodide({indexURL:'https://cdn.jsdelivr.net/pyodide/v0.26.4/full/'}).then(function(py){
+          postMessage({type:'started'});
+          py.setStdout({batched:push});py.setStderr({batched:push});
+          try{py.runPython(d.code);done(true)}catch(er){done(false,msg(er))}
+        }).catch(function(er){done(false,'Could not load Python: '+msg(er))});
+      }catch(er){done(false,'Could not load Python: '+msg(er))}
+    }else{
+      ['log','info','warn','error','debug'].forEach(function(k){console[k]=function(){push(Array.prototype.map.call(arguments,fmt).join(' '))}});
+      try{(0,eval)(d.code);done(true)}catch(er){done(false,msg(er))}
+    }
   };
-  window.addEventListener('message',handler);
-  var html='<script>'+
-    'var lines=[];["log","error","warn","info"].forEach(function(k){console[k]=function(){lines.push(Array.prototype.slice.call(arguments).map(String).join(" "))}});'+
-    'try{'+'eval('+JSON.stringify(code)+');'+'parent.postMessage({ok:true,lines:lines},"*")}'+
-    'catch(e){parent.postMessage({ok:false,lines:lines,error:String(e)},"*")}'+
-    '<\/script>';
-  frame.srcdoc=html;
+}
+function sandboxBoot(){
+  window.addEventListener('message',function(ev){
+    if(ev.source!==parent)return;
+    var d=ev.data;if(!d||d.cmd!=='run')return;
+    var w;
+    try{w=new Worker(URL.createObjectURL(new Blob([d.workerSrc],{type:'text/javascript'})))}
+    catch(e){parent.postMessage({type:'done',ok:false,lines:[],error:'This browser cannot start the isolated worker, so the code was not run.'},'*');return}
+    w.onmessage=function(m){parent.postMessage(m.data,'*')};
+    w.onerror=function(m){parent.postMessage({type:'done',ok:false,lines:[],error:String(m.message||'Worker error')},'*')};
+    w.postMessage({lang:d.lang,code:d.code});
+  });
+}
+function sandboxHTML(lang){
+  /* default-src 'none' = no network, no images, no frames. Python also needs its own runtime from one CDN. */
+  var csp=lang==='python'
+    ?"default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net; connect-src https://cdn.jsdelivr.net; worker-src blob:"
+    :"default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' blob:; worker-src blob:";
+  return '<!DOCTYPE html><meta http-equiv="Content-Security-Policy" content="'+csp+'"><script>('+sandboxBoot.toString()+')()<\/script>';
 }
 
-function runCode(text,lang){
-  if(lang==='python'){
-    if(!ready){$('runbox').hidden=false;$('runStat').textContent='Python is still loading, try again in a moment.';return}
-    runPython(text);
-  }else{
-    runJS(text);
+function runCode(code,lang){
+  killRun();
+  var box=$('runbox'),out=$('runOut'),stat2=$('runStat');
+  box.hidden=false;out.className='';out.textContent='';
+  stat2.textContent=lang==='python'?'Starting the Python sandbox (needs internet the first time)...':'Running JavaScript (sandboxed)...';
+  var frame=document.createElement('iframe'),r={frame:frame,started:false};
+  frame.setAttribute('sandbox','allow-scripts');          /* no same-origin, no forms, no popups, no top navigation */
+  frame.setAttribute('referrerpolicy','no-referrer');
+  frame.setAttribute('aria-hidden','true');frame.tabIndex=-1;
+  function arm(ms){clearTimeout(r.t);r.t=setTimeout(function(){
+    finish({ok:false,lines:[],error:'Stopped: it ran longer than '+Math.round(ms/1000)+' seconds.'})},ms)}
+  function finish(d){
+    if(run!==r)return;
+    killRun();                                            /* removing the frame kills the worker, even an endless loop */
+    var lines=Array.isArray(d.lines)?d.lines.slice(0,LIMITS.maxLines).map(String):[];
+    var text=lines.join('\n');
+    if(text.length>LIMITS.maxChars)text=text.slice(0,LIMITS.maxChars)+'\n...(output truncated)';
+    if(d.ok){stat2.textContent='Output:';out.className='';out.textContent=text||'(no output)'}
+    else{stat2.textContent='Error:';out.className='err';out.textContent=(text?text+'\n':'')+String(d.error||'Unknown error').slice(0,2000)}
   }
+  r.h=function(ev){
+    if(ev.source!==frame.contentWindow)return;
+    var d=ev.data;if(!d||typeof d!=='object')return;
+    if(d.type==='started'&&lang==='python'&&!r.started){r.started=true;stat2.textContent='Running Python (sandboxed)...';arm(LIMITS.pyMs)}
+    else if(d.type==='done')finish(d);
+  };
+  window.addEventListener('message',r.h);
+  run=r;arm(lang==='python'?LIMITS.pyLoadMs:LIMITS.jsMs);
+  frame.onload=function(){
+    if(run!==r)return;
+    frame.contentWindow.postMessage({cmd:'run',lang:lang,code:code,workerSrc:'('+workerMain.toString()+')()'},'*');
+  };
+  frame.srcdoc=sandboxHTML(lang);
+  box.appendChild(frame);
 }
 
-/* how it works lab (rows come from Python) */
+/* ======================================================================
+   PART 5 - "HOW IT WORKS" LAB
+   ====================================================================== */
 var L=null,step=0,timer=null,CN=['R','G','B'];
 function stop(){clearInterval(timer);timer=null;$('pl').textContent='Play'}
 function build(){
-  stop();if(!ready)return;
-  L=JSON.parse(F.lab($('chr').value||'H'));step=0;draw();
+  stop();
+  L=lab($('chr').value||'H');step=0;draw();
 }
 function draw(){
   if(!L)return;var rows=L.rows;
@@ -602,8 +739,9 @@ $('pl').onclick=function(){
 };
 $('rs').onclick=function(){stop();step=0;draw()};
 $('chr').oninput=build;
-upd();
+upd();build();
 })();
 </script>
+
 </body>
 </html>
